@@ -17,6 +17,10 @@ interface ColonyStore {
   events: WorldEvent[];
   selectedAgentId: string | null;
   worldTime: string;
+  // workspaceFiles: taskId -> list of filenames
+  workspaceFiles: Record<string, string[]>;
+  // taskLogs: taskId -> list of log lines
+  taskLogs: Record<string, string[]>;
   setAgents: (agents: Agent[]) => void;
   updateAgentTick: (updates: AgentTickUpdate[], tickCount: number) => void;
   updateAgent: (agent: Agent) => void;
@@ -26,6 +30,9 @@ interface ColonyStore {
   setTasks: (tasks: Task[]) => void;
   setWorldState: (state: WorldState) => void;
   setWorldTime: (time: string) => void;
+  addWorkspaceFile: (taskId: string, filename: string) => void;
+  appendTaskLog: (taskId: string, line: string) => void;
+  setTaskLogs: (taskId: string, lines: string[]) => void;
 }
 
 export const useColonyStore = create<ColonyStore>((set) => ({
@@ -34,7 +41,11 @@ export const useColonyStore = create<ColonyStore>((set) => ({
   events: [],
   selectedAgentId: null,
   worldTime: '00:00',
+  workspaceFiles: {},
+  taskLogs: {},
+
   setAgents: (agents) => set({ agents }),
+
   updateAgentTick: (updates) =>
     set((state) => {
       const updatedAgents = [...state.agents];
@@ -46,18 +57,54 @@ export const useColonyStore = create<ColonyStore>((set) => ({
       }
       return { agents: updatedAgents };
     }),
+
   updateAgent: (agent) =>
     set((state) => ({
       agents: state.agents.map((a) => (a.id === agent.id ? { ...a, ...agent } : a)),
     })),
+
   addEvent: (event) =>
-    set((state) => ({ events: [...state.events, event].slice(-100) })),
+    set((state) => ({ events: [...state.events, event].slice(-150) })),
+
   setSelectedAgent: (selectedAgentId) => set({ selectedAgentId }),
+
   updateTask: (id, update) =>
     set((state) => ({
       tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...update } : t)),
     })),
+
   setTasks: (tasks) => set({ tasks }),
-  setWorldState: (worldState) => set({ agents: worldState.agents, tasks: worldState.tasks, worldTime: worldState.worldTime }),
+
+  setWorldState: (worldState) =>
+    set({ agents: worldState.agents, tasks: worldState.tasks, worldTime: worldState.worldTime }),
+
   setWorldTime: (worldTime) => set({ worldTime }),
+
+  addWorkspaceFile: (taskId, filename) =>
+    set((state) => {
+      const existing = state.workspaceFiles[taskId] || [];
+      if (existing.includes(filename)) return state;
+      return {
+        workspaceFiles: {
+          ...state.workspaceFiles,
+          [taskId]: [...existing, filename],
+        },
+      };
+    }),
+
+  appendTaskLog: (taskId, line) =>
+    set((state) => {
+      const existing = state.taskLogs[taskId] || [];
+      return {
+        taskLogs: {
+          ...state.taskLogs,
+          [taskId]: [...existing, line].slice(-300),
+        },
+      };
+    }),
+
+  setTaskLogs: (taskId, lines) =>
+    set((state) => ({
+      taskLogs: { ...state.taskLogs, [taskId]: lines },
+    })),
 }));

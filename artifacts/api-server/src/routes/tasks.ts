@@ -39,8 +39,8 @@ router.post("/tasks", async (req, res) => {
     updatedAt: now,
   }).returning();
 
-  // Fire and forget task pipeline
-  assignTaskToAgents(id, description).catch(console.error);
+  // Fire and forget task pipeline — pass both title and description for real execution
+  assignTaskToAgents(id, title, description).catch(console.error);
 
   res.status(201).json({ ...task, logs: [] });
 });

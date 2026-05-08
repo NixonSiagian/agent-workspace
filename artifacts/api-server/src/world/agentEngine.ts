@@ -1,13 +1,22 @@
 import { nanoid } from "nanoid";
 import { db } from "@workspace/db";
 import { agentsTable, tasksTable, subtasksTable, worldEventsTable } from "@workspace/db";
-import { eq, desc, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { ROOMS, getRoomById, getRoomCenter, getRoomForRole } from "./rooms.js";
 import { findPath } from "./pathfinding.js";
-import { openai } from "@workspace/integrations-openai-ai-server";
+import { WorkspaceManager } from "./workspace.js";
+import {
+  executeResearch,
+  executeDevelopment,
+  executeDebugging,
+  executeDeployment,
+} from "./executor.js";
 import type { Server as SocketServer } from "socket.io";
 
-type AgentState = "idle" | "walking" | "researching" | "coding" | "debugging" | "deploying" | "sleeping" | "discussing" | "planning" | "fixing";
+type AgentState =
+  | "idle" | "walking" | "researching" | "coding"
+  | "debugging" | "deploying" | "sleeping" | "discussing"
+  | "planning" | "fixing";
 type AgentMood = "happy" | "focused" | "tired" | "stressed" | "excited" | "neutral" | "frustrated";
 
 interface LiveAgent {
@@ -42,17 +51,23 @@ export function setSocketServer(socketServer: SocketServer) {
 }
 
 const AGENT_CONFIGS = [
-  { name: "ARIA", role: "Manager", personality: "Strategic, decisive, calm under pressure", color: "#00ffff", roomId: "command" },
-  { name: "BOLT", role: "Developer", personality: "Fast coder, loves optimization, caffeine-fueled", color: "#39ff14", roomId: "developer" },
-  { name: "SAGE", role: "Researcher", personality: "Methodical, curious, detail-oriented", color: "#ff6ec7", roomId: "research" },
-  { name: "GLITCH", role: "Debugger", personality: "Paranoid perfectionist who finds every bug", color: "#ff4500", roomId: "debug" },
-  { name: "NEXUS", role: "Deployer", personality: "Risk-aware, systematic, safety-first", color: "#ffd700", roomId: "deploy" },
-  { name: "VAULT", role: "Architect", personality: "Big picture thinker, system designer", color: "#9b59b6", roomId: "command" },
-  { name: "PRISM", role: "Security", personality: "Vigilant, untrusting, zero-tolerance", color: "#e74c3c", roomId: "monitoring" },
-  { name: "ECHO", role: "Analyst", personality: "Data-driven, statistical, quiet", color: "#1abc9c", roomId: "monitoring" },
+  { name: "ARIA",  role: "Manager",    personality: "Strategic, decisive, calm under pressure",           color: "#00bcd4", roomId: "command" },
+  { name: "BOLT",  role: "Developer",  personality: "Fast coder, loves optimization, caffeine-fueled",    color: "#4caf50", roomId: "developer" },
+  { name: "SAGE",  role: "Researcher", personality: "Methodical, curious, detail-oriented",               color: "#e91e8c", roomId: "research" },
+  { name: "GLITCH",role: "Debugger",   personality: "Paranoid perfectionist who finds every bug",         color: "#ff5722", roomId: "debug" },
+  { name: "NEXUS", role: "Deployer",   personality: "Risk-aware, systematic, safety-first",               color: "#ffc107", roomId: "deploy" },
+  { name: "VAULT", role: "Architect",  personality: "Big picture thinker, system designer",               color: "#9c27b0", roomId: "command" },
+  { name: "PRISM", role: "Security",   personality: "Vigilant, untrusting, zero-tolerance",               color: "#e53935", roomId: "monitoring" },
+  { name: "ECHO",  role: "Analyst",    personality: "Data-driven, statistical, quiet",                    color: "#26a69a", roomId: "monitoring" },
 ];
 
-async function emitEvent(message: string, agentId?: string, taskId?: string, roomId?: string, severity: "info" | "warning" | "critical" | "success" = "info") {
+async function emitEvent(
+  message: string,
+  agentId?: string,
+  taskId?: string,
+  roomId?: string,
+  severity: "info" | "warning" | "critical" | "success" = "info"
+) {
   const event = {
     id: nanoid(),
     type: "world",
@@ -88,6 +103,17 @@ function emitAgentUpdate(agent: LiveAgent) {
   });
 }
 
+async function appendTaskLog(taskId: string, line: string) {
+  try {
+    const task = await db.select({ logs: tasksTable.logs }).from(tasksTable).where(eq(tasksTable.id, taskId)).then(r => r[0]);
+    if (!task) return;
+    const logs: string[] = JSON.parse(task.logs || "[]");
+    logs.push(`[${new Date().toLocaleTimeString()}] ${line}`);
+    await db.update(tasksTable).set({ logs: JSON.stringify(logs.slice(-200)), updatedAt: new Date() }).where(eq(tasksTable.id, taskId));
+    io?.emit("taskLog", { taskId, line: `[${new Date().toLocaleTimeString()}] ${line}` });
+  } catch {}
+}
+
 export async function initializeAgents() {
   const existing = await db.select().from(agentsTable);
 
@@ -101,8 +127,8 @@ export async function initializeAgents() {
         role: config.role,
         personality: config.personality,
         mood: "neutral",
-        energy: 90 + Math.random() * 10,
-        stress: Math.random() * 10,
+        energy: 88 + Math.random() * 12,
+        stress: Math.random() * 8,
         state: "idle",
         currentTaskId: null,
         roomId: config.roomId,
@@ -151,7 +177,7 @@ export async function initializeAgents() {
     }
   }
 
-  await emitEvent("Colony initialized. All agents online.", undefined, undefined, undefined, "success");
+  await emitEvent("Colony online. All agents ready.", undefined, undefined, undefined, "success");
 }
 
 function updateMoodFromStats(agent: LiveAgent) {
@@ -159,7 +185,7 @@ function updateMoodFromStats(agent: LiveAgent) {
   else if (agent.stress > 80) agent.mood = "stressed";
   else if (agent.stress > 60) agent.mood = "frustrated";
   else if (agent.energy > 80 && agent.stress < 20) agent.mood = "happy";
-  else if (agent.state === "coding" || agent.state === "planning") agent.mood = "focused";
+  else if (["coding", "planning", "researching"].includes(agent.state)) agent.mood = "focused";
   else if (agent.state === "idle") agent.mood = "neutral";
   else agent.mood = "focused";
 }
@@ -167,7 +193,6 @@ function updateMoodFromStats(agent: LiveAgent) {
 function tickAgent(agent: LiveAgent) {
   agent.ticksSinceStateChange++;
 
-  // Move along path
   if (agent.state === "walking" && agent.path.length > 0) {
     const next = agent.path[agent.pathStep];
     if (next) {
@@ -177,19 +202,16 @@ function tickAgent(agent: LiveAgent) {
       if (dist < 0.3) {
         agent.pathStep++;
         if (agent.pathStep >= agent.path.length) {
-          // Arrived at destination
           if (agent.targetRoomId) {
             agent.roomId = agent.targetRoomId;
             agent.targetRoomId = null;
           }
-          // Update room in ROOMS
           for (const room of ROOMS) {
             room.currentAgents = room.currentAgents.filter(id => id !== agent.id);
           }
           const arrivedRoom = getRoomById(agent.roomId);
           if (arrivedRoom) arrivedRoom.currentAgents.push(agent.id);
 
-          // Transition to work state based on role
           const workStates: Record<string, AgentState> = {
             Manager: "planning",
             Researcher: "researching",
@@ -212,31 +234,28 @@ function tickAgent(agent: LiveAgent) {
     }
   }
 
-  // Energy and stress dynamics
+  // Energy/stress
   if (agent.state === "sleeping") {
     agent.energy = Math.min(100, agent.energy + 2);
     agent.stress = Math.max(0, agent.stress - 3);
   } else if (agent.state === "idle") {
-    agent.energy = Math.min(100, agent.energy + 0.5);
-    agent.stress = Math.max(0, agent.stress - 1);
+    agent.energy = Math.min(100, agent.energy + 0.4);
+    agent.stress = Math.max(0, agent.stress - 0.8);
   } else {
-    agent.energy = Math.max(0, agent.energy - 0.3);
-    agent.stress = Math.min(100, agent.stress + 0.1);
+    agent.energy = Math.max(0, agent.energy - 0.25);
+    agent.stress = Math.min(100, agent.stress + 0.08);
   }
 
-  // Random idle behaviors
-  if (agent.state === "idle" && agent.ticksSinceStateChange > 20 && Math.random() < 0.1) {
-    const nearbyRoom = ROOMS[Math.floor(Math.random() * ROOMS.length)];
-    if (nearbyRoom.id !== agent.roomId) {
-      walkToRoom(agent, nearbyRoom.id);
-    }
+  // Idle wander
+  if (agent.state === "idle" && agent.ticksSinceStateChange > 30 && Math.random() < 0.06) {
+    const nearby = ROOMS[Math.floor(Math.random() * ROOMS.length)];
+    if (nearby.id !== agent.roomId) walkToRoom(agent, nearby.id);
   }
 
-  // Need rest
   if (agent.energy < 10 && agent.state !== "sleeping") {
     agent.state = "sleeping";
     agent.ticksSinceStateChange = 0;
-  } else if (agent.energy > 50 && agent.state === "sleeping") {
+  } else if (agent.energy > 55 && agent.state === "sleeping") {
     agent.state = "idle";
     agent.ticksSinceStateChange = 0;
   }
@@ -248,7 +267,6 @@ function walkToRoom(agent: LiveAgent, targetRoomId: string) {
   const targetRoom = getRoomById(targetRoomId);
   if (!targetRoom) return;
   const center = getRoomCenter(targetRoom);
-  // Add slight random offset within target room
   const destX = center.x + (Math.random() - 0.5) * (targetRoom.width * 0.4);
   const destY = center.y + (Math.random() - 0.5) * (targetRoom.height * 0.4);
   agent.path = findPath(agent.posX, agent.posY, destX, destY);
@@ -258,8 +276,7 @@ function walkToRoom(agent: LiveAgent, targetRoomId: string) {
   agent.ticksSinceStateChange = 0;
 }
 
-export async function assignTaskToAgents(taskId: string, description: string) {
-  // Find Manager agent to plan the task
+export async function assignTaskToAgents(taskId: string, title: string, description: string) {
   const manager = Array.from(liveAgents.values()).find(a => a.role === "Manager");
   if (!manager) return;
 
@@ -267,39 +284,51 @@ export async function assignTaskToAgents(taskId: string, description: string) {
     await db.update(tasksTable).set({ status: "planning", updatedAt: new Date() }).where(eq(tasksTable.id, taskId));
     manager.state = "planning";
     manager.currentTaskId = taskId;
-    io?.emit("taskUpdate", { id: taskId, status: "planning", progress: 5 });
-    await emitEvent(`${manager.name} is analyzing the task: "${description}"`, manager.id, taskId, manager.roomId, "info");
+    emitAgentUpdate(manager);
+    io?.emit("taskUpdate", { id: taskId, status: "planning", progress: 3 });
 
-    // Use OpenAI to plan the task
+    const logLine = (line: string) => appendTaskLog(taskId, line);
+
+    await emitEvent(`${manager.name} is planning: "${title}"`, manager.id, taskId, manager.roomId, "info");
+    await logLine(`${manager.name}: Analyzing task — "${title}"`);
+
+    // Use real OpenAI to plan subtasks
+    const { openai } = await import("@workspace/integrations-openai-ai-server");
     const completion = await openai.chat.completions.create({
-      model: "gpt-5-mini",
-      max_completion_tokens: 800,
-      messages: [{
-        role: "user",
-        content: `You are ${manager.name}, an AI Manager in a software colony. Break this task into 3-4 specific subtasks for different agents (Researcher, Developer, Debugger, Deployer). Task: "${description}"\n\nRespond as JSON: { "subtasks": [{ "title": "...", "agentRole": "..." }] }`
-      }]
+      model: "gpt-4o-mini",
+      max_completion_tokens: 600,
+      messages: [
+        {
+          role: "system",
+          content: `You are ${manager.name}, an AI Manager. Break tasks into concrete subtasks for specialist agents. Respond ONLY with valid JSON.`,
+        },
+        {
+          role: "user",
+          content: `Project: "${title}"\nDetails: "${description}"\n\nBreak into 3-4 subtasks. JSON format:\n{"subtasks":[{"title":"...","agentRole":"Researcher|Developer|Debugger|Deployer"}]}`,
+        },
+      ],
     });
 
-    const content = completion.choices[0]?.message?.content || '{"subtasks":[]}';
+    const raw = completion.choices[0]?.message?.content || '{"subtasks":[]}';
     let parsed: { subtasks: Array<{ title: string; agentRole: string }> } = { subtasks: [] };
     try {
-      parsed = JSON.parse(content.replace(/```json\n?|\n?```/g, "").trim());
+      parsed = JSON.parse(raw.replace(/^```(?:json)?\n?/m, "").replace(/\n?```$/m, "").trim());
     } catch {}
 
     if (!parsed.subtasks?.length) {
       parsed.subtasks = [
-        { title: "Research requirements and gather context", agentRole: "Researcher" },
-        { title: "Design and implement the solution", agentRole: "Developer" },
-        { title: "Test and debug the implementation", agentRole: "Debugger" },
-        { title: "Deploy the completed project", agentRole: "Deployer" },
+        { title: "Research requirements and define technical approach", agentRole: "Researcher" },
+        { title: "Implement the complete solution with working code", agentRole: "Developer" },
+        { title: "Review, test, and fix all issues", agentRole: "Debugger" },
+        { title: "Package and deploy the final project", agentRole: "Deployer" },
       ];
     }
 
-    // Create subtasks in DB
+    await logLine(`${manager.name}: Created ${parsed.subtasks.length} subtasks. Assigning agents...`);
+
     for (const st of parsed.subtasks) {
-      const stId = nanoid();
       await db.insert(subtasksTable).values({
-        id: stId,
+        id: nanoid(),
         parentTaskId: taskId,
         title: st.title,
         status: "pending",
@@ -307,41 +336,71 @@ export async function assignTaskToAgents(taskId: string, description: string) {
       });
     }
 
-    await emitEvent(`${manager.name} split task into ${parsed.subtasks.length} subtasks. Assigning agents...`, manager.id, taskId, manager.roomId, "info");
-    await db.update(tasksTable).set({ status: "in_progress", progress: 10, updatedAt: new Date() }).where(eq(tasksTable.id, taskId));
-    io?.emit("taskUpdate", { id: taskId, status: "in_progress", progress: 10 });
+    await emitEvent(`${manager.name} assigned ${parsed.subtasks.length} subtasks to team`, manager.id, taskId, manager.roomId, "info");
+    await db.update(tasksTable).set({ status: "in_progress", progress: 8, updatedAt: new Date() }).where(eq(tasksTable.id, taskId));
+    io?.emit("taskUpdate", { id: taskId, status: "in_progress", progress: 8 });
 
-    // Execute subtasks sequentially in background
-    executeSubtasks(taskId, description, parsed.subtasks).catch(console.error);
+    manager.state = "idle";
+    manager.currentTaskId = null;
+    emitAgentUpdate(manager);
+
+    // Execute subtasks with real agents
+    executeSubtasks(taskId, title, description, parsed.subtasks).catch(async (err) => {
+      await db.update(tasksTable).set({ status: "failed", updatedAt: new Date() }).where(eq(tasksTable.id, taskId));
+      io?.emit("taskUpdate", { id: taskId, status: "failed" });
+      await emitEvent(`Task execution failed: ${String(err).substring(0, 100)}`, undefined, taskId, undefined, "critical");
+    });
   } catch (err) {
-    console.error("Task planning error:", err);
     await db.update(tasksTable).set({ status: "failed", updatedAt: new Date() }).where(eq(tasksTable.id, taskId));
-    await emitEvent(`Task failed during planning phase`, manager.id, taskId, manager.roomId, "critical");
+    await emitEvent(`Task planning failed`, manager.id, taskId, manager.roomId, "critical");
   }
 }
 
-async function executeSubtasks(taskId: string, mainDesc: string, subtasks: Array<{ title: string; agentRole: string }>) {
+async function executeSubtasks(
+  taskId: string,
+  title: string,
+  description: string,
+  subtaskDefs: Array<{ title: string; agentRole: string }>
+) {
+  const workspace = new WorkspaceManager(taskId);
+  await workspace.init();
+
   const dbSubtasks = await db.select().from(subtasksTable).where(eq(subtasksTable.parentTaskId, taskId));
-  let progress = 10;
-  const progressPerStep = 80 / subtasks.length;
+  const progressPerStep = 85 / dbSubtasks.length;
+  let progress = 8;
 
-  for (let i = 0; i < dbSubtasks.length; i++) {
-    const sub = dbSubtasks[i];
-    const agent = Array.from(liveAgents.values()).find(a => a.role === sub.agentRole && !a.currentTaskId)
-      || Array.from(liveAgents.values()).find(a => a.role === sub.agentRole);
+  const logLine = async (line: string) => {
+    await appendTaskLog(taskId, line);
+    await emitEvent(line, undefined, taskId, undefined, "info");
+  };
 
-    if (!agent) continue;
+  const emitFile = (filename: string) => {
+    io?.emit("fileCreated", { taskId, filename, timestamp: new Date().toISOString() });
+  };
 
-    // Move agent to appropriate room
+  for (const sub of dbSubtasks) {
+    // Find available agent with matching role
+    const agent =
+      Array.from(liveAgents.values()).find(a => a.role === sub.agentRole && !a.currentTaskId) ||
+      Array.from(liveAgents.values()).find(a => a.role === sub.agentRole);
+
+    if (!agent) {
+      await logLine(`No ${sub.agentRole} agent available, skipping: ${sub.title}`);
+      continue;
+    }
+
+    // Walk agent to work room
     const targetRoom = getRoomForRole(agent.role);
     if (agent.roomId !== targetRoom) {
       walkToRoom(agent, targetRoom);
-      await emitEvent(`${agent.name} is walking to ${getRoomById(targetRoom)?.name || targetRoom}`, agent.id, taskId, agent.roomId, "info");
-      // Wait for movement
-      await new Promise(r => setTimeout(r, 3000));
+      const roomName = getRoomById(targetRoom)?.name || targetRoom;
+      await emitEvent(`${agent.name} walking to ${roomName}`, agent.id, taskId, agent.roomId, "info");
+      await new Promise(r => setTimeout(r, 2500));
     }
 
-    const workState: AgentState = sub.agentRole === "Developer" ? "coding" :
+    // Set agent to working state
+    const workState: AgentState =
+      sub.agentRole === "Developer" ? "coding" :
       sub.agentRole === "Debugger" ? "debugging" :
       sub.agentRole === "Deployer" ? "deploying" :
       sub.agentRole === "Researcher" ? "researching" : "planning";
@@ -354,61 +413,89 @@ async function executeSubtasks(taskId: string, mainDesc: string, subtasks: Array
     await emitEvent(`${agent.name} started: "${sub.title}"`, agent.id, taskId, agent.roomId, "info");
     io?.emit("taskUpdate", { id: taskId, status: "in_progress", progress });
 
-    // Use AI to execute the subtask
+    let result = "";
+    let files: string[] = [];
+
     try {
-      const result = await openai.chat.completions.create({
-        model: "gpt-5-mini",
-        max_completion_tokens: 600,
-        messages: [{
-          role: "user",
-          content: `You are ${agent.name}, a ${agent.role} AI agent. Complete this subtask as part of the larger project.\n\nMain task: "${mainDesc}"\nYour subtask: "${sub.title}"\n\nProvide a concise technical output/result (2-3 sentences) describing what you did and the outcome.`
-        }]
-      });
+      const onLog = async (line: string) => {
+        await logLine(line);
+      };
 
-      const subtaskResult = result.choices[0]?.message?.content || "Subtask completed successfully.";
-      await db.update(subtasksTable).set({ status: "completed", result: subtaskResult }).where(eq(subtasksTable.id, sub.id));
-
-      // Log result to task
-      const task = await db.select().from(tasksTable).where(eq(tasksTable.id, taskId)).then(r => r[0]);
-      if (task) {
-        const logs: string[] = JSON.parse(task.logs || "[]");
-        logs.push(`[${agent.name}] ${subtaskResult}`);
-        progress = Math.min(90, progress + progressPerStep);
-        await db.update(tasksTable).set({ progress, logs: JSON.stringify(logs), updatedAt: new Date() }).where(eq(tasksTable.id, taskId));
+      switch (sub.agentRole) {
+        case "Researcher":
+          ({ result, files } = await executeResearch(agent.name, title, sub.title, workspace, onLog));
+          break;
+        case "Developer":
+          ({ result, files } = await executeDevelopment(agent.name, title, sub.title, workspace, onLog));
+          break;
+        case "Debugger":
+          ({ result, files } = await executeDebugging(agent.name, title, sub.title, workspace, onLog));
+          break;
+        case "Deployer":
+          ({ result, files } = await executeDeployment(agent.name, title, sub.title, workspace, onLog));
+          break;
+        default:
+          // Generic planning step
+          result = `${agent.name} completed planning for: ${sub.title}`;
+          await logLine(result);
       }
+
+      // Emit file creation events
+      for (const f of files) {
+        emitFile(f);
+        await logLine(`[FILE] ${f} created`);
+      }
+
+      await db.update(subtasksTable).set({ status: "completed", result }).where(eq(subtasksTable.id, sub.id));
+
+      progress = Math.min(93, progress + progressPerStep);
+      await db.update(tasksTable).set({ progress, updatedAt: new Date() }).where(eq(tasksTable.id, taskId));
 
       await emitEvent(`${agent.name} completed: "${sub.title}"`, agent.id, taskId, agent.roomId, "success");
       io?.emit("taskUpdate", { id: taskId, status: "in_progress", progress });
+
       agent.state = "idle";
       agent.currentTaskId = null;
       agent.mood = "happy";
+      agent.stress = Math.max(0, agent.stress - 5);
       emitAgentUpdate(agent);
-    } catch (err) {
-      console.error("Subtask execution error:", err);
-      await db.update(subtasksTable).set({ status: "failed" }).where(eq(subtasksTable.id, sub.id));
-      agent.stress = Math.min(100, agent.stress + 20);
+    } catch (err: any) {
+      const errMsg = String(err?.message || err).substring(0, 200);
+      await logLine(`ERROR in ${sub.agentRole}: ${errMsg}`);
+      await db.update(subtasksTable).set({ status: "failed", result: errMsg }).where(eq(subtasksTable.id, sub.id));
+      agent.stress = Math.min(100, agent.stress + 15);
+      agent.state = "idle";
+      agent.currentTaskId = null;
+      emitAgentUpdate(agent);
+      await emitEvent(`${agent.name} hit an error on "${sub.title}": ${errMsg.substring(0, 80)}`, agent.id, taskId, agent.roomId, "warning");
     }
 
-    await new Promise(r => setTimeout(r, 1000));
+    await new Promise(r => setTimeout(r, 800));
   }
 
-  // Mark task complete
+  // Final workspace file list
+  const finalFiles = await workspace.listFiles();
+  const fileListLog = `Workspace contains ${finalFiles.length} files: ${finalFiles.map(f => f.name).join(", ")}`;
+  await logLine(fileListLog);
+
   await db.update(tasksTable).set({
     status: "completed",
     progress: 100,
     completedAt: new Date(),
-    updatedAt: new Date()
+    updatedAt: new Date(),
   }).where(eq(tasksTable.id, taskId));
 
   io?.emit("taskUpdate", { id: taskId, status: "completed", progress: 100 });
-  await emitEvent(`Task completed successfully!`, undefined, taskId, undefined, "success");
+  await emitEvent(`Task "${title}" completed! ${finalFiles.length} files in workspace.`, undefined, taskId, undefined, "success");
 }
 
 export function startWorldTick() {
   if (tickInterval) return;
   tickInterval = setInterval(async () => {
     tickCount++;
-    const updates: Array<{ id: string; posX: number; posY: number; state: string; mood: string; energy: number; roomId: string }> = [];
+    const updates: Array<{
+      id: string; posX: number; posY: number; state: string; mood: string; energy: number; roomId: string;
+    }> = [];
 
     for (const agent of liveAgents.values()) {
       tickAgent(agent);
@@ -422,7 +509,6 @@ export function startWorldTick() {
         roomId: agent.roomId,
       });
 
-      // Persist to DB every 10 ticks
       if (tickCount % 10 === 0) {
         db.update(agentsTable).set({
           posX: agent.posX,
@@ -438,20 +524,7 @@ export function startWorldTick() {
     }
 
     io?.emit("agentTick", { updates, tickCount });
-
-    // Random world events every ~30 ticks
-    if (tickCount % 30 === 0) {
-      const randomEvents = [
-        { msg: "Server load spike detected in Energy Core", room: "energy", severity: "warning" as const },
-        { msg: "New optimization pattern discovered", room: "research", severity: "success" as const },
-        { msg: "Memory leak identified and patched", room: "debug", severity: "success" as const },
-        { msg: "Deployment pipeline is healthy", room: "deploy", severity: "info" as const },
-        { msg: "Security scan completed — no threats found", room: "monitoring", severity: "success" as const },
-      ];
-      const ev = randomEvents[Math.floor(Math.random() * randomEvents.length)];
-      await emitEvent(ev.msg, undefined, undefined, ev.room, ev.severity);
-    }
-  }, 200); // 5 FPS tick rate
+  }, 200);
 }
 
 export function getLiveAgents(): LiveAgent[] {

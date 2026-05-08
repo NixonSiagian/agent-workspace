@@ -1,0 +1,304 @@
+MAJOR SYSTEM UPDATE REQUIRED.
+
+The current project is still mostly a visual simulation.
+
+Upgrade the entire architecture into a REAL AI AUTOMATION COLONY with REAL backend execution.
+
+━━━━━━━━━━━━━━━━━━
+CRITICAL REQUIREMENT
+━━━━━━━━━━━━━━━━━━
+
+REMOVE fake simulation behavior.
+
+DO NOT:
+- fake logs
+- fake progress
+- pretend tasks are completed
+- random generated status messages
+- simulated execution
+
+ALL tasks must execute through REAL backend systems.
+
+━━━━━━━━━━━━━━━━━━
+NEW CORE ARCHITECTURE
+━━━━━━━━━━━━━━━━━━
+
+Implement this architecture:
+
+Frontend (Phaser + React)
+        ↓
+Socket.io realtime sync
+        ↓
+Task Orchestrator
+        ↓
+AI Worker System
+        ↓
+Filesystem + Memory
+        ↓
+Deployment + Execution
+
+━━━━━━━━━━━━━━━━━━
+CREATE REAL AUTOMATION SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Build a REAL multi-agent automation engine.
+
+Agents must:
+- receive tasks
+- process subtasks
+- execute real AI calls
+- generate actual files
+- run commands
+- update world state
+- communicate with other agents
+
+━━━━━━━━━━━━━━━━━━
+TASK EXECUTION FLOW
+━━━━━━━━━━━━━━━━━━
+
+When user submits a task:
+
+1. Manager Agent analyzes task
+2. Task is split into subtasks
+3. Subtasks assigned to specialized agents
+4. Workers execute real actions
+5. Results streamed live to frontend
+6. World updates in realtime
+
+━━━━━━━━━━━━━━━━━━
+IMPLEMENT REAL AGENTS
+━━━━━━━━━━━━━━━━━━
+
+Create backend worker agents:
+
+- ManagerAgent
+- ResearcherAgent
+- DeveloperAgent
+- DebuggerAgent
+- DeployAgent
+
+Each agent must have:
+- role
+- state
+- memory
+- currentTask
+- progress
+- workstation
+- energy
+- queue
+
+━━━━━━━━━━━━━━━━━━
+CREATE TASK QUEUE SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Implement:
+- BullMQ
+- Redis queue
+- realtime scheduling
+- task prioritization
+- retry system
+- async workers
+
+Install:
+- bullmq
+- ioredis
+
+━━━━━━━━━━━━━━━━━━
+REAL AI EXECUTION
+━━━━━━━━━━━━━━━━━━
+
+Use OpenAI/Claude/Gemini APIs for REAL execution.
+
+Developer agents must:
+- generate real code
+- save files
+- edit project structure
+- create components
+- generate APIs
+
+Research agents must:
+- analyze requirements
+- return structured research
+
+Debugger agents must:
+- run tests
+- inspect errors
+- fix code issues
+
+Deploy agents must:
+- run deployment commands
+- monitor deployment status
+
+━━━━━━━━━━━━━━━━━━
+FILESYSTEM INTEGRATION
+━━━━━━━━━━━━━━━━━━
+
+Agents must be able to:
+- create files
+- edit files
+- delete files
+- create folders
+- inspect codebase
+
+Use:
+- fs/promises
+- structured workspace system
+
+━━━━━━━━━━━━━━━━━━
+TERMINAL EXECUTION
+━━━━━━━━━━━━━━━━━━
+
+Implement terminal execution engine.
+
+Agents can:
+- run npm install
+- run npm test
+- run build commands
+- deploy apps
+- inspect logs
+
+Use:
+- child_process.exec
+- secure execution wrapper
+
+━━━━━━━━━━━━━━━━━━
+REALTIME WORLD SYNCHRONIZATION
+━━━━━━━━━━━━━━━━━━
+
+Use Socket.io for realtime updates.
+
+Broadcast:
+- agent movement
+- task progress
+- file changes
+- execution state
+- deployment status
+- logs
+
+Frontend world must update instantly.
+
+━━━━━━━━━━━━━━━━━━
+WORLD VISUALIZATION
+━━━━━━━━━━━━━━━━━━
+
+The 2D world is NOT fake.
+
+Agent activity in world must reflect REAL backend state.
+
+Examples:
+- coding task → agent sits at computer
+- debugging → agent moves to debug terminal
+- deployment → agent moves to deploy bay
+- researching → agent moves to lab
+
+━━━━━━━━━━━━━━━━━━
+AGENT STATE MACHINE
+━━━━━━━━━━━━━━━━━━
+
+Implement:
+
+idle
+walking
+planning
+researching
+coding
+debugging
+testing
+deploying
+completed
+error
+
+Agents transition dynamically.
+
+━━━━━━━━━━━━━━━━━━
+ADD PERSISTENT MEMORY
+━━━━━━━━━━━━━━━━━━
+
+Agents should remember:
+- previous tasks
+- project structure
+- failures
+- deployments
+- team context
+
+Use:
+- Supabase/PostgreSQL
+OR
+- local persistent JSON store
+
+━━━━━━━━━━━━━━━━━━
+LIVE TASK PANEL
+━━━━━━━━━━━━━━━━━━
+
+Replace fake logs with REAL execution logs.
+
+Show:
+- current command
+- files modified
+- task progress
+- worker status
+- errors
+- deployment output
+
+━━━━━━━━━━━━━━━━━━
+MOBILE IMPROVEMENTS
+━━━━━━━━━━━━━━━━━━
+
+Fix mobile experience:
+- responsive scaling
+- collapsible task panel
+- fullscreen map
+- floating controls
+- touch gestures
+- optimized rendering
+
+━━━━━━━━━━━━━━━━━━
+VISUAL IMPROVEMENTS
+━━━━━━━━━━━━━━━━━━
+
+Reduce:
+- giant panels
+- cyberpunk dashboard style
+- excessive neon borders
+
+Increase:
+- workspace immersion
+- living office feel
+- simulation realism
+- realtime movement
+
+━━━━━━━━━━━━━━━━━━
+IMPORTANT
+━━━━━━━━━━━━━━━━━━
+
+The project must evolve from:
+
+“fake AI dashboard”
+
+INTO:
+
+“real autonomous AI software company simulation”
+
+━━━━━━━━━━━━━━━━━━
+FINAL RESULT
+━━━━━━━━━━━━━━━━━━
+
+The final application should allow:
+
+User submits:
+“Build portfolio website”
+
+Then:
+- agents coordinate
+- tasks split automatically
+- real code generated
+- files created
+- tests executed
+- deployment runs
+- agents move in world
+- realtime updates appear
+- project actually builds
+
+This must be REAL execution.
+
+NOT simulation.
