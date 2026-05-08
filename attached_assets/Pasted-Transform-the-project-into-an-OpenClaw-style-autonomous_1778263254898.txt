@@ -1,0 +1,156 @@
+Transform the project into an OpenClaw-style autonomous AI operating system.
+
+The AI Colony must become a REAL computer-use automation platform.
+
+━━━━━━━━━━━━━━━━━━
+CORE GOAL
+━━━━━━━━━━━━━━━━━━
+
+AI agents must not only simulate work.
+
+They must:
+- execute tools
+- use browser automation
+- manipulate files
+- run terminal commands
+- publish content
+- control workflows
+
+━━━━━━━━━━━━━━━━━━
+COMPUTER USE SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Implement a secure tool execution framework.
+
+Agents can use tools:
+
+- browser.open()
+- browser.click()
+- browser.type()
+- filesystem.write()
+- filesystem.read()
+- terminal.exec()
+- telegram.send()
+- deploy.vercel()
+
+━━━━━━━━━━━━━━━━━━
+BROWSER AUTOMATION
+━━━━━━━━━━━━━━━━━━
+
+Integrate:
+- Puppeteer or Playwright
+
+Agents should:
+- open websites
+- login
+- fill forms
+- publish Medium articles
+- upload files
+- navigate pages
+
+━━━━━━━━━━━━━━━━━━
+AUTONOMOUS AGENTS
+━━━━━━━━━━━━━━━━━━
+
+Agents:
+- Manager
+- Researcher
+- Developer
+- SEO
+- Publisher
+- Debugger
+
+Each agent has:
+- memory
+- role
+- tools
+- execution history
+- current task
+
+━━━━━━━━━━━━━━━━━━
+REAL EXECUTION
+━━━━━━━━━━━━━━━━━━
+
+NO fake simulation.
+
+Agents must:
+- generate real files
+- execute real commands
+- publish real content
+- return real URLs
+- interact with real websites
+
+━━━━━━━━━━━━━━━━━━
+TERMINAL SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Implement:
+- secure shell execution
+- npm install
+- npm run build
+- git commands
+- deployment commands
+
+━━━━━━━━━━━━━━━━━━
+FILESYSTEM SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Agents can:
+- create files
+- edit files
+- move files
+- inspect directories
+
+Use real workspace persistence.
+
+━━━━━━━━━━━━━━━━━━
+TELEGRAM CONTROL CENTER
+━━━━━━━━━━━━━━━━━━
+
+Telegram becomes remote command center.
+
+Commands:
+- /build
+- /publish
+- /status
+- /deploy
+- /workflow
+
+Results sent automatically.
+
+━━━━━━━━━━━━━━━━━━
+2D WORLD INTEGRATION
+━━━━━━━━━━━━━━━━━━
+
+The 2D office world reflects REAL backend execution.
+
+Examples:
+- browser automation → agent at workstation
+- deployment → agent at deploy bay
+- debugging → agent at terminal room
+
+━━━━━━━━━━━━━━━━━━
+MOBILE OPTIMIZATION
+━━━━━━━━━━━━━━━━━━
+
+Keep the experience mobile-friendly:
+- fullscreen map
+- floating controls
+- collapsible menus
+- lightweight rendering
+
+━━━━━━━━━━━━━━━━━━
+FINAL RESULT
+━━━━━━━━━━━━━━━━━━
+
+The final system should feel like:
+- OpenClaw
+- autonomous AI operating system
+- realtime AI workforce
+- AI automation company
+- computer-use AI platform
+
+NOT:
+- fake simulation dashboard
+- chatbot UI
+- static workflow visualizer

@@ -10,13 +10,15 @@ import {
   executeDevelopment,
   executeDebugging,
   executeDeployment,
+  executeSEO,
+  executePublisher,
 } from "./executor.js";
 import type { Server as SocketServer } from "socket.io";
 
 type AgentState =
   | "idle" | "walking" | "researching" | "coding"
   | "debugging" | "deploying" | "sleeping" | "discussing"
-  | "planning" | "fixing";
+  | "planning" | "fixing" | "publishing" | "seo";
 type AgentMood = "happy" | "focused" | "tired" | "stressed" | "excited" | "neutral" | "frustrated";
 
 interface LiveAgent {
@@ -57,8 +59,8 @@ const AGENT_CONFIGS = [
   { name: "GLITCH",role: "Debugger",   personality: "Paranoid perfectionist who finds every bug",         color: "#ff5722", roomId: "debug" },
   { name: "NEXUS", role: "Deployer",   personality: "Risk-aware, systematic, safety-first",               color: "#ffc107", roomId: "deploy" },
   { name: "VAULT", role: "Architect",  personality: "Big picture thinker, system designer",               color: "#9c27b0", roomId: "command" },
-  { name: "PRISM", role: "Security",   personality: "Vigilant, untrusting, zero-tolerance",               color: "#e53935", roomId: "monitoring" },
-  { name: "ECHO",  role: "Analyst",    personality: "Data-driven, statistical, quiet",                    color: "#26a69a", roomId: "monitoring" },
+  { name: "PRISM", role: "Publisher",  personality: "Creative communicator, loves shipping to the world", color: "#e53935", roomId: "deploy" },
+  { name: "ECHO",  role: "SEO",        personality: "Data-driven, keyword obsessed, growth-focused",      color: "#26a69a", roomId: "monitoring" },
 ];
 
 async function emitEvent(
@@ -309,7 +311,7 @@ export async function assignTaskToAgents(taskId: string, title: string, descript
         },
         {
           role: "user",
-          content: `Project: "${title}"\nDetails: "${description}"\n\nBreak into 3-4 subtasks. JSON format:\n{"subtasks":[{"title":"...","agentRole":"Researcher|Developer|Debugger|Deployer"}]}`,
+          content: `Project: "${title}"\nDetails: "${description}"\n\nBreak into 4-6 subtasks using the best roles. JSON format:\n{"subtasks":[{"title":"...","agentRole":"Researcher|Developer|Debugger|Deployer|SEO|Publisher"}]}\n\nGuidelines:\n- Researcher: web research, requirements gathering\n- Developer: writing code, building features\n- Debugger: testing, fixing bugs, reviewing\n- Deployer: running builds, packaging, git\n- SEO: meta tags, sitemap, content optimization (use for web projects)\n- Publisher: creating publish pages, final packaging, release notes`,
         },
       ],
     });
@@ -322,10 +324,12 @@ export async function assignTaskToAgents(taskId: string, title: string, descript
 
     if (!parsed.subtasks?.length) {
       parsed.subtasks = [
-        { title: "Research requirements and define technical approach", agentRole: "Researcher" },
+        { title: "Research requirements and technical approach", agentRole: "Researcher" },
         { title: "Implement the complete solution with working code", agentRole: "Developer" },
         { title: "Review, test, and fix all issues", agentRole: "Debugger" },
-        { title: "Package and deploy the final project", agentRole: "Deployer" },
+        { title: "Optimize SEO and content structure", agentRole: "SEO" },
+        { title: "Package, deploy, and publish the final project", agentRole: "Deployer" },
+        { title: "Create publish page and release notes", agentRole: "Publisher" },
       ];
     }
 
@@ -408,7 +412,9 @@ async function executeSubtasks(
       sub.agentRole === "Developer" ? "coding" :
       sub.agentRole === "Debugger" ? "debugging" :
       sub.agentRole === "Deployer" ? "deploying" :
-      sub.agentRole === "Researcher" ? "researching" : "planning";
+      sub.agentRole === "Researcher" ? "researching" :
+      sub.agentRole === "Publisher" ? "publishing" :
+      sub.agentRole === "SEO" ? "seo" : "planning";
 
     agent.state = workState;
     agent.currentTaskId = taskId;
@@ -438,6 +444,12 @@ async function executeSubtasks(
           break;
         case "Deployer":
           ({ result, files } = await executeDeployment(agent.name, title, sub.title, workspace, onLog));
+          break;
+        case "SEO":
+          ({ result, files } = await executeSEO(agent.name, title, sub.title, workspace, onLog));
+          break;
+        case "Publisher":
+          ({ result, files } = await executePublisher(agent.name, title, sub.title, workspace, onLog));
           break;
         default:
           // Generic planning step

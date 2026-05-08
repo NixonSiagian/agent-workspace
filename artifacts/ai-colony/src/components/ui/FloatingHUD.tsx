@@ -139,6 +139,17 @@ function TaskExecutionPanel({ taskId, onClose }: TaskPanelProps) {
     }
   }
 
+  function openPreview(filename = 'index.html') {
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+    window.open(`${base}/api/workspace/${taskId}/preview/${filename}`, '_blank');
+  }
+
+  function getPreviewFile(): string | null {
+    const htmlFiles = workspaceFiles.filter(f => f.endsWith('.html'));
+    if (!htmlFiles.length) return null;
+    return htmlFiles.find(f => f === 'publish.html') || htmlFiles.find(f => f === 'index.html') || htmlFiles[0];
+  }
+
   const statusColor = STATUS_COLORS[task?.status || 'pending'] || '#9ca3af';
   const progress = task?.progress ?? 0;
 
@@ -182,6 +193,19 @@ function TaskExecutionPanel({ taskId, onClose }: TaskPanelProps) {
         <span style={{ fontSize: 10, color: statusColor, fontWeight: 700, textTransform: 'uppercase' }}>
           {task?.status?.replace('_', ' ') || 'pending'}
         </span>
+        {getPreviewFile() && (
+          <button
+            onClick={() => openPreview(getPreviewFile()!)}
+            title="Open live preview"
+            style={{
+              background: '#238636', color: '#fff', border: 'none', borderRadius: 5,
+              padding: '2px 8px', fontSize: 10, fontFamily: 'monospace', cursor: 'pointer',
+              fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0,
+            }}
+          >
+            🌍 Preview
+          </button>
+        )}
         <button
           onClick={onClose}
           style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: '#9b7a58', lineHeight: 1, marginLeft: 4 }}
@@ -233,20 +257,27 @@ function TaskExecutionPanel({ taskId, onClose }: TaskPanelProps) {
               </div>
             ) : (
               taskLogs.map((line, i) => {
-                const isFile = line.includes('[FILE]');
-                const isError = line.toLowerCase().includes('error');
-                const isSuccess = line.toLowerCase().includes('complete') || line.toLowerCase().includes('created') || line.toLowerCase().includes('success');
+                const isFile      = line.includes('[FILE]') || line.includes('filesystem.');
+                const isBrowser   = line.includes('browser.') || line.includes('🌐') || line.includes('🔍');
+                const isTerminal  = line.includes('terminal.') || line.includes('💻');
+                const isError     = (line.includes('✗') || line.toLowerCase().includes('error')) && !line.includes('✓');
+                const isSuccess   = line.includes('✓') || line.toLowerCase().includes('complete') || line.toLowerCase().includes('success') || line.toLowerCase().includes('published');
+                const isPreview   = line.toLowerCase().includes('preview url') || line.toLowerCase().includes('preview:') || line.toLowerCase().includes('published!');
+                const color = isPreview ? '#38bdf8' : isError ? '#ef4444' : isSuccess ? '#22c55e' : isBrowser ? '#818cf8' : isTerminal ? '#f59e0b' : isFile ? '#34d399' : '#4a2e10';
+                const bg = isPreview ? 'rgba(56,189,248,0.08)' : isTerminal ? 'rgba(245,158,11,0.05)' : isBrowser ? 'rgba(129,140,248,0.05)' : 'transparent';
                 return (
                   <div
                     key={i}
                     style={{
                       padding: '2px 14px',
                       borderBottom: '1px solid rgba(0,0,0,0.025)',
-                      color: isFile ? '#22c55e' : isError ? '#ef4444' : isSuccess ? '#16a34a' : '#4a2e10',
-                      lineHeight: 1.5,
+                      color,
+                      background: bg,
+                      lineHeight: 1.6,
+                      fontFamily: (isTerminal || isBrowser || isFile) ? 'monospace' : undefined,
                     }}
                   >
-                    {isFile ? '📁 ' : ''}{line}
+                    {line}
                   </div>
                 );
               })
