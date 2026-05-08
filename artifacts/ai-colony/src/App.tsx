@@ -7,28 +7,20 @@ import { useEffect } from "react";
 import { io } from "socket.io-client";
 import { useColonyStore } from "@/store/colony";
 import PhaserGame from "@/components/PhaserGame";
-import { TopBar } from "@/components/ui/TopBar";
-import { EventConsole } from "@/components/ui/EventConsole";
-import { StatsRow } from "@/components/ui/StatsRow";
-import { TaskPanel } from "@/components/ui/TaskPanel";
-import { AgentInspector } from "@/components/ui/AgentInspector";
+import { FloatingHUD } from "@/components/ui/FloatingHUD";
 import { useGetWorldState } from "@workspace/api-client-react";
 
 const queryClient = new QueryClient();
 
-function MainDashboard() {
+function Colony() {
   const { updateAgentTick, updateAgent, addEvent, updateTask, setWorldState } = useColonyStore();
 
   const { data: worldState } = useGetWorldState({
-    query: {
-      refetchOnWindowFocus: false,
-    }
+    query: { refetchOnWindowFocus: false },
   });
 
   useEffect(() => {
-    if (worldState) {
-      setWorldState(worldState);
-    }
+    if (worldState) setWorldState(worldState);
   }, [worldState, setWorldState]);
 
   useEffect(() => {
@@ -37,50 +29,17 @@ function MainDashboard() {
     socket.on("agentTick", (data: { updates: any[]; tickCount: number }) => {
       updateAgentTick(data.updates, data.tickCount);
     });
+    socket.on("agentUpdate", (agent: any) => updateAgent(agent));
+    socket.on("worldEvent", (event: any) => addEvent(event));
+    socket.on("taskUpdate", (data: any) => updateTask(data.id, data));
 
-    socket.on("agentUpdate", (agent) => {
-      updateAgent(agent);
-    });
-
-    socket.on("worldEvent", (event) => {
-      addEvent(event);
-    });
-
-    socket.on("taskUpdate", (data) => {
-      updateTask(data.id, data);
-    });
-
-    return () => {
-      socket.disconnect();
-    };
+    return () => { socket.disconnect(); };
   }, [updateAgentTick, updateAgent, addEvent, updateTask]);
 
   return (
-    <div className="relative w-full h-[100dvh] overflow-hidden dark bg-[#080c14] text-foreground font-sans">
+    <div className="fixed inset-0 w-full h-full overflow-hidden" style={{ background: '#b8a888' }}>
       <PhaserGame />
-      
-      <div className="pointer-events-none absolute inset-0 z-10 p-6 flex flex-col justify-between">
-        {/* Top */}
-        <div className="w-full">
-          <TopBar />
-        </div>
-
-        {/* Middle / Sides */}
-        <div className="flex-1 flex items-start justify-between mt-6 overflow-hidden">
-          <div className="pointer-events-auto h-full pb-6">
-            <TaskPanel />
-          </div>
-          <div className="pointer-events-auto">
-            <AgentInspector />
-          </div>
-        </div>
-
-        {/* Bottom */}
-        <div className="w-full flex flex-col justify-end mt-4">
-          <StatsRow />
-          <EventConsole />
-        </div>
-      </div>
+      <FloatingHUD />
     </div>
   );
 }
@@ -88,13 +47,13 @@ function MainDashboard() {
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={MainDashboard} />
+      <Route path="/" component={Colony} />
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-function App() {
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -106,5 +65,3 @@ function App() {
     </QueryClientProvider>
   );
 }
-
-export default App;

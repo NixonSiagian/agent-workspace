@@ -1,0 +1,194 @@
+REBUILD THE ENTIRE UI.
+
+The current UI is wrong.
+
+DO NOT create:
+- cyberpunk dashboard
+- fullscreen HUD panels
+- floating giant cards
+- terminal-style operating system UI
+- giant overlays
+- neon admin dashboard
+- fullscreen forms
+
+The application MUST look like a REAL TOP-DOWN 2D OFFICE WORLD.
+
+VISUAL REFERENCE:
+- RimWorld
+- Gather Town
+- Habbo office layouts
+- Project Zomboid interiors
+- virtual coworking spaces
+
+━━━━━━━━━━━━━━━━━━
+MAIN GOAL
+━━━━━━━━━━━━━━━━━━
+
+The ENTIRE SCREEN should primarily show a 2D office workspace world.
+
+NOT UI PANELS.
+
+The map is the main focus.
+
+━━━━━━━━━━━━━━━━━━
+WORLD DESIGN
+━━━━━━━━━━━━━━━━━━
+
+Create a cozy futuristic office workspace viewed from TOP-DOWN perspective.
+
+Include:
+- desks
+- chairs
+- computers
+- meeting tables
+- server racks
+- plants
+- whiteboards
+- coffee machines
+- monitors
+- coding stations
+- research rooms
+
+Everything must look like a REAL OFFICE SIMULATION GAME.
+
+━━━━━━━━━━━━━━━━━━
+AI AGENTS
+━━━━━━━━━━━━━━━━━━
+
+Agents should appear as small 2D characters.
+
+Each character:
+- walks around
+- sits on chairs
+- moves between desks
+- talks using small chat bubbles
+- works at computers
+- idles naturally
+
+Characters should visually resemble:
+- tiny office workers
+- pixel-art employees
+- simulation game NPCs
+
+━━━━━━━━━━━━━━━━━━
+VERY IMPORTANT
+━━━━━━━━━━━━━━━━━━
+
+DO NOT place giant UI windows on top of the screen.
+
+DO NOT block the world with panels.
+
+UI should stay minimal and clean.
+
+━━━━━━━━━━━━━━━━━━
+CORRECT MOBILE LAYOUT
+━━━━━━━━━━━━━━━━━━
+
+For mobile:
+- full screen world map
+- small floating controls only
+- collapsible menus
+- bottom toolbar
+- draggable camera
+- pinch zoom
+
+The WORLD must always remain visible.
+
+━━━━━━━━━━━━━━━━━━
+UI STYLE
+━━━━━━━━━━━━━━━━━━
+
+Use:
+- soft modern colors
+- subtle glow
+- minimal UI
+- game-like interface
+- simulation game aesthetic
+
+DO NOT use:
+- giant neon borders
+- hacker UI
+- huge terminals
+- giant text overlays
+
+━━━━━━━━━━━━━━━━━━
+MAP LAYOUT
+━━━━━━━━━━━━━━━━━━
+
+The workspace should contain:
+- open office area
+- dev corner
+- meeting room
+- server room
+- deploy center
+- AI lab
+- lounge area
+
+Agents should navigate naturally between rooms.
+
+━━━━━━━━━━━━━━━━━━
+CAMERA
+━━━━━━━━━━━━━━━━━━
+
+Implement:
+- smooth camera movement
+- touch drag
+- zoom in/out
+- follow selected agent
+
+━━━━━━━━━━━━━━━━━━
+TASK SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Tasks should appear as:
+- tiny floating icons
+- speech bubbles
+- workstation indicators
+
+NOT giant task panels.
+
+━━━━━━━━━━━━━━━━━━
+RIGHT VISUAL DIRECTION
+━━━━━━━━━━━━━━━━━━
+
+The app should feel like:
+“A living office simulation game with AI workers.”
+
+NOT:
+“A futuristic admin dashboard.”
+
+━━━━━━━━━━━━━━━━━━
+TECHNICAL REQUIREMENTS
+━━━━━━━━━━━━━━━━━━
+
+Use:
+- PhaserJS tilemap
+- layered rendering
+- sprite characters
+- tile-based office assets
+- realtime movement
+
+━━━━━━━━━━━━━━━━━━
+MOBILE FIXES
+━━━━━━━━━━━━━━━━━━
+
+Fix all mobile responsiveness issues:
+- remove oversized containers
+- prevent overlapping UI
+- prevent off-screen panels
+- scale UI dynamically
+- optimize touch controls
+
+━━━━━━━━━━━━━━━━━━
+FINAL RESULT
+━━━━━━━━━━━━━━━━━━
+
+The final result should look like:
+- a realtime 2D AI office colony
+- a living workspace
+- a management simulation game
+- a virtual software company
+
+The MAP is the main experience.
+
+NOT the UI.
