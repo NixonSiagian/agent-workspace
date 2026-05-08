@@ -1,0 +1,383 @@
+Build a FULL REALTIME 2D AI OPERATING SYSTEM inspired by RimWorld, DevOps workflows, autonomous AI agents, and colony simulation games.
+
+The application must NOT feel like a normal dashboard.
+
+It must feel like:
+- a living AI colony
+- a simulated operating system
+- a realtime autonomous workspace
+- an AI civilization managing software projects
+
+━━━━━━━━━━━━━━━━━━
+CORE VISION
+━━━━━━━━━━━━━━━━━━
+
+Create a top-down 2D world where AI agents physically move around a workspace and perform tasks in realtime.
+
+The world must look alive.
+
+Agents should:
+- walk between rooms
+- sit at workstations
+- communicate
+- execute tasks
+- debug code
+- deploy projects
+- react to events
+- show emotions/status
+- collaborate with each other
+
+The UI should resemble:
+- RimWorld
+- Prison Architect
+- Project Zomboid UI
+- futuristic software engineering colony
+
+NOT a static web dashboard.
+
+━━━━━━━━━━━━━━━━━━
+TECH STACK
+━━━━━━━━━━━━━━━━━━
+
+Frontend:
+- React
+- PhaserJS
+- TailwindCSS
+- Zustand
+- Framer Motion
+
+Backend:
+- Node.js
+- Express
+- Socket.io
+- Redis queue system
+
+AI:
+- OpenAI API
+- Claude API
+- Gemini fallback
+
+Database:
+- PostgreSQL or Supabase
+
+Deployment:
+- Replit compatible
+- Mobile responsive
+- Optimized for browser
+
+━━━━━━━━━━━━━━━━━━
+WORLD SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Create a persistent 2D tile-based world.
+
+The world contains rooms:
+
+1. Command Center
+2. Research Lab
+3. Developer Room
+4. Debug Terminal
+5. Deploy Bay
+6. Server Room
+7. Memory Vault
+8. Meeting Room
+9. Monitoring Center
+10. Energy Core
+
+Each room must:
+- have walls
+- lighting
+- animated objects
+- furniture
+- terminals
+- screens
+- pixel-art decorations
+
+The world should feel alive.
+
+━━━━━━━━━━━━━━━━━━
+AI AGENTS
+━━━━━━━━━━━━━━━━━━
+
+Create autonomous AI agents.
+
+Each agent has:
+- unique name
+- role
+- personality
+- mood
+- energy
+- stress
+- task queue
+- memory
+- workstation
+- movement state
+
+Roles:
+- Manager
+- Researcher
+- Developer
+- Debugger
+- Deployer
+- Architect
+- Security Agent
+- Analyst
+
+Each agent must:
+- move physically in world
+- use pathfinding
+- sit at desks
+- work on terminals
+- communicate with other agents
+- generate status updates
+
+━━━━━━━━━━━━━━━━━━
+AGENT BEHAVIOR
+━━━━━━━━━━━━━━━━━━
+
+Agents operate using:
+- state machines
+- autonomous scheduling
+- realtime updates
+
+States:
+- idle
+- walking
+- researching
+- coding
+- debugging
+- deploying
+- sleeping
+- discussing
+- planning
+- fixing errors
+
+Agents must transition naturally.
+
+Example:
+idle → assignedTask → walking → coding → debugging → completed
+
+━━━━━━━━━━━━━━━━━━
+IMPORTANT RULE
+━━━━━━━━━━━━━━━━━━
+
+DO NOT create fake simulation logs.
+
+NO fake progress.
+
+NO pretend outputs.
+
+The backend must process REAL task pipelines.
+
+Tasks must actually move through:
+- planning
+- execution
+- debugging
+- deployment
+
+Agents should produce:
+- real files
+- real logs
+- real progress
+- real updates
+
+━━━━━━━━━━━━━━━━━━
+TASK SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Users can submit tasks like:
+- build REST API
+- create React app
+- debug backend
+- deploy project
+- research architecture
+
+Manager agent should:
+- analyze task
+- split into subtasks
+- assign to agents
+
+Researcher:
+- gathers information
+
+Developer:
+- writes code
+
+Debugger:
+- validates output
+
+Deploy agent:
+- deploys application
+
+All progress should appear live in world.
+
+━━━━━━━━━━━━━━━━━━
+WORLD INTERACTION
+━━━━━━━━━━━━━━━━━━
+
+Features:
+- click agent to inspect
+- inspect workstation
+- inspect room
+- zoom in/out
+- draggable camera
+- minimap
+- floating notifications
+- live activity feed
+- dynamic lighting
+- animated monitors
+
+━━━━━━━━━━━━━━━━━━
+VISUAL STYLE
+━━━━━━━━━━━━━━━━━━
+
+Style:
+- dark futuristic office
+- pixel-art inspired
+- neon minimal
+- cinematic lighting
+- animated terminals
+- holographic UI
+
+DO NOT create generic cyberpunk dashboard.
+
+Make it feel:
+- immersive
+- tactical
+- alive
+- strategic
+
+━━━━━━━━━━━━━━━━━━
+PATHFINDING
+━━━━━━━━━━━━━━━━━━
+
+Use:
+- A* pathfinding
+- tile movement
+- obstacle avoidance
+
+Agents must walk naturally between rooms.
+
+━━━━━━━━━━━━━━━━━━
+LIVE SYSTEMS
+━━━━━━━━━━━━━━━━━━
+
+Implement:
+- realtime WebSocket synchronization
+- persistent world state
+- event system
+- live agent communication
+- task pipeline engine
+
+━━━━━━━━━━━━━━━━━━
+UI PANELS
+━━━━━━━━━━━━━━━━━━
+
+Include:
+- world map
+- task queue
+- live console
+- agent inspector
+- project status
+- AI communication logs
+- deployment monitor
+- server health monitor
+
+━━━━━━━━━━━━━━━━━━
+MOBILE SUPPORT
+━━━━━━━━━━━━━━━━━━
+
+Must work on:
+- desktop
+- tablet
+- mobile browser
+
+Optimize:
+- rendering
+- touch controls
+- camera movement
+
+━━━━━━━━━━━━━━━━━━
+FILE STRUCTURE
+━━━━━━━━━━━━━━━━━━
+
+Use scalable architecture:
+
+/client
+/server
+/shared
+/world
+/agents
+/assets
+/systems
+/socket
+/components
+/scenes
+
+━━━━━━━━━━━━━━━━━━
+ADVANCED FEATURES
+━━━━━━━━━━━━━━━━━━
+
+Add:
+- agent emotions
+- AI conversations
+- world events
+- emergencies
+- burnout system
+- power outages
+- server overheating
+- deployment failures
+- dynamic task priorities
+
+━━━━━━━━━━━━━━━━━━
+WORLD IMMERSION
+━━━━━━━━━━━━━━━━━━
+
+Add:
+- ambient animations
+- blinking monitors
+- moving cables
+- terminal effects
+- shadows
+- workstation glow
+- idle behaviors
+
+━━━━━━━━━━━━━━━━━━
+SIMULATION QUALITY
+━━━━━━━━━━━━━━━━━━
+
+The world should feel:
+- believable
+- autonomous
+- strategic
+- alive
+
+Agents must appear intelligent.
+
+The user should feel like:
+“I am managing a living AI civilization.”
+
+━━━━━━━━━━━━━━━━━━
+OUTPUT REQUIREMENTS
+━━━━━━━━━━━━━━━━━━
+
+Generate:
+- complete frontend
+- backend architecture
+- Phaser world
+- React UI
+- Socket.io integration
+- agent system
+- pathfinding
+- tilemaps
+- world renderer
+- state management
+- realtime synchronization
+
+Create production-quality scalable code.
+
+Do NOT simplify the architecture.
+
+Do NOT generate placeholder simulation.
+
+Build a REAL functioning AI colony operating system.

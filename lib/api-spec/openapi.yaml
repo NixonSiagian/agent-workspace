@@ -3,20 +3,28 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI Colony OS API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: agents
+    description: AI agent management
+  - name: tasks
+    description: Task pipeline management
+  - name: world
+    description: World state management
+  - name: events
+    description: Event log
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,187 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: List all AI agents
+      responses:
+        "200":
+          description: List of agents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Agent"
+
+  /agents/{id}:
+    get:
+      operationId: getAgent
+      tags: [agents]
+      summary: Get agent by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "404":
+          description: Not found
+
+  /tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: List all tasks
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, planning, in_progress, debugging, completed, failed]
+      responses:
+        "200":
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Submit a new task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskBody"
+      responses:
+        "201":
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}:
+    get:
+      operationId: getTask
+      tags: [tasks]
+      summary: Get task by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Not found
+
+  /tasks/{id}/subtasks:
+    get:
+      operationId: listSubtasks
+      tags: [tasks]
+      summary: List subtasks of a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of subtasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subtask"
+
+  /world/state:
+    get:
+      operationId: getWorldState
+      tags: [world]
+      summary: Get current world state snapshot
+      responses:
+        "200":
+          description: World state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorldState"
+
+  /world/rooms:
+    get:
+      operationId: listRooms
+      tags: [world]
+      summary: List all rooms
+      responses:
+        "200":
+          description: List of rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Room"
+
+  /events:
+    get:
+      operationId: listEvents
+      tags: [events]
+      summary: List recent world events
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorldEvent"
+
+  /colony/stats:
+    get:
+      operationId: getColonyStats
+      tags: [world]
+      summary: Get colony summary stats (wow endpoint)
+      responses:
+        "200":
+          description: Colony stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColonyStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +223,272 @@ components:
       required:
         - status
 
+    Agent:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [Manager, Researcher, Developer, Debugger, Deployer, Architect, Security, Analyst]
+        personality:
+          type: string
+        mood:
+          type: string
+          enum: [happy, focused, tired, stressed, excited, neutral, frustrated]
+        energy:
+          type: number
+        stress:
+          type: number
+        state:
+          type: string
+          enum: [idle, walking, researching, coding, debugging, deploying, sleeping, discussing, planning, fixing]
+        currentTaskId:
+          type: string
+          nullable: true
+        roomId:
+          type: string
+        posX:
+          type: number
+        posY:
+          type: number
+        color:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - role
+        - personality
+        - mood
+        - energy
+        - stress
+        - state
+        - roomId
+        - posX
+        - posY
+        - color
+        - createdAt
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, planning, in_progress, debugging, completed, failed]
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
+        assignedAgentId:
+          type: string
+          nullable: true
+        progress:
+          type: number
+        logs:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - title
+        - description
+        - status
+        - priority
+        - progress
+        - logs
+        - createdAt
+        - updatedAt
+
+    Subtask:
+      type: object
+      properties:
+        id:
+          type: string
+        parentTaskId:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+          enum: [pending, in_progress, completed, failed]
+        assignedAgentId:
+          type: string
+          nullable: true
+        agentRole:
+          type: string
+        result:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - parentTaskId
+        - title
+        - status
+        - agentRole
+        - createdAt
+
+    CreateTaskBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
+      required:
+        - title
+        - description
+
+    Room:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        tileX:
+          type: integer
+        tileY:
+          type: integer
+        width:
+          type: integer
+        height:
+          type: integer
+        capacity:
+          type: integer
+        currentAgents:
+          type: array
+          items:
+            type: string
+        activity:
+          type: string
+      required:
+        - id
+        - name
+        - type
+        - tileX
+        - tileY
+        - width
+        - height
+        - capacity
+        - currentAgents
+        - activity
+
+    WorldState:
+      type: object
+      properties:
+        agents:
+          type: array
+          items:
+            $ref: "#/components/schemas/Agent"
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        rooms:
+          type: array
+          items:
+            $ref: "#/components/schemas/Room"
+        tickCount:
+          type: integer
+        worldTime:
+          type: string
+      required:
+        - agents
+        - tasks
+        - rooms
+        - tickCount
+        - worldTime
+
+    WorldEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        message:
+          type: string
+        agentId:
+          type: string
+          nullable: true
+        taskId:
+          type: string
+          nullable: true
+        roomId:
+          type: string
+          nullable: true
+        severity:
+          type: string
+          enum: [info, warning, critical, success]
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - message
+        - severity
+        - timestamp
+
+    ColonyStats:
+      type: object
+      properties:
+        totalAgents:
+          type: integer
+        activeAgents:
+          type: integer
+        totalTasks:
+          type: integer
+        completedTasks:
+          type: integer
+        failedTasks:
+          type: integer
+        inProgressTasks:
+          type: integer
+        averageEnergy:
+          type: number
+        averageStress:
+          type: number
+        colonyHealth:
+          type: number
+        tasksCompletedToday:
+          type: integer
+      required:
+        - totalAgents
+        - activeAgents
+        - totalTasks
+        - completedTasks
+        - failedTasks
+        - inProgressTasks
+        - averageEnergy
+        - averageStress
+        - colonyHealth
+        - tasksCompletedToday
