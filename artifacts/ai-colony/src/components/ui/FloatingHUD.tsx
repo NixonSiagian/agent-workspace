@@ -320,12 +320,29 @@ function TaskExecutionPanel({ taskId, onClose }: TaskPanelProps) {
 
 // ─── MAIN HUD ───────────────────────────────────────────────────────────────
 
+function useClock() {
+  const fmt = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const [clock, setClock] = useState(fmt);
+  useEffect(() => {
+    const iv = setInterval(() => setClock(fmt()), 1000);
+    return () => clearInterval(iv);
+  }, []);
+  const h = new Date().getHours();
+  const isDawn  = h >= 5  && h < 8;
+  const isDay   = h >= 8  && h < 18;
+  const isDusk  = h >= 18 && h < 21;
+  const isNight = h >= 21 || h < 5;
+  const icon = isNight ? '🌙' : isDusk ? '🌆' : isDawn ? '🌅' : '☀️';
+  return { clock, icon, isNight };
+}
+
 export function FloatingHUD() {
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [showEvents, setShowEvents] = useState(false);
   const [showMinimap, setShowMinimap] = useState(true);
   const [activePanelTaskId, setActivePanelTaskId] = useState<string | null>(null);
   const eventsEndRef = useRef<HTMLDivElement>(null);
+  const { clock, icon, isNight } = useClock();
 
   const agents = useColonyStore(s => s.agents);
   const storeTasks = useColonyStore(s => s.tasks);
@@ -407,24 +424,27 @@ export function FloatingHUD() {
       <div
         className="fixed top-3 left-3 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium"
         style={{
-          background: 'rgba(255,255,255,0.88)',
+          background: isNight ? 'rgba(15,20,40,0.88)' : 'rgba(255,255,255,0.88)',
           backdropFilter: 'blur(8px)',
-          border: '1px solid rgba(93,61,30,0.2)',
-          color: '#3d2810',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+          border: `1px solid ${isNight ? 'rgba(100,120,200,0.3)' : 'rgba(93,61,30,0.2)'}`,
+          color: isNight ? '#c8d8f8' : '#3d2810',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
           fontFamily: 'monospace',
+          transition: 'background 1.5s ease, color 1.5s ease',
         }}
       >
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: healthColor, display: 'inline-block', boxShadow: `0 0 4px ${healthColor}` }} />
         <span style={{ fontWeight: 700 }}>AI Colony OS</span>
-        <span style={{ color: '#9b7a58' }}>|</span>
+        <span style={{ opacity: 0.4 }}>|</span>
         <span>{activeCount}/{agents.length || 8} working</span>
         {activeTasks.length > 0 && (
           <>
-            <span style={{ color: '#9b7a58' }}>|</span>
+            <span style={{ opacity: 0.4 }}>|</span>
             <span style={{ color: '#f59e0b', fontWeight: 700 }}>{activeTasks.length} task{activeTasks.length !== 1 ? 's' : ''} running</span>
           </>
         )}
+        <span style={{ opacity: 0.4 }}>|</span>
+        <span style={{ fontWeight: 600 }}>{icon} {clock}</span>
       </div>
 
       {/* Top-right: minimap */}

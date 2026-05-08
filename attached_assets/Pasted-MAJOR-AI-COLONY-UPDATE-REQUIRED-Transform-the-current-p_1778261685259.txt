@@ -1,0 +1,332 @@
+MAJOR AI COLONY UPDATE REQUIRED
+
+Transform the current project into a REALTIME 2D AI OFFICE SIMULATION with:
+- animated 2D characters
+- realtime automation
+- Telegram integration
+- persistent task system
+- mobile-optimized UI
+- living workspace simulation
+
+━━━━━━━━━━━━━━━━━━
+MAIN GOAL
+━━━━━━━━━━━━━━━━━━
+
+The application must feel like:
+- a virtual AI software company
+- a realtime coworking simulation
+- a living AI colony
+- a management simulation game
+
+NOT:
+- a dashboard
+- a terminal
+- a fake simulation
+
+━━━━━━━━━━━━━━━━━━
+2D CHARACTER SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Replace all placeholder agents with REAL animated 2D office worker characters.
+
+Characters should resemble:
+- RimWorld workers
+- Gather Town avatars
+- cozy office simulation NPCs
+
+Each character must have:
+- unique appearance
+- clothing
+- role identity
+- workstation
+- animations
+- movement
+
+━━━━━━━━━━━━━━━━━━
+CHARACTER ANIMATIONS
+━━━━━━━━━━━━━━━━━━
+
+Implement sprite-sheet animations:
+
+- idle
+- walking up/down/left/right
+- typing
+- researching
+- debugging
+- deploying
+- talking
+- sitting
+- sleeping
+
+Characters must visually animate at all times.
+
+━━━━━━━━━━━━━━━━━━
+LIVING WORKSPACE
+━━━━━━━━━━━━━━━━━━
+
+Create a REAL top-down office world.
+
+Include:
+- coding desks
+- chairs
+- monitors
+- meeting rooms
+- coffee station
+- deploy room
+- server racks
+- AI lab
+- lounge area
+
+The workspace should feel:
+- alive
+- busy
+- immersive
+- interactive
+
+━━━━━━━━━━━━━━━━━━
+TASKFLOW SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Tasks must continue in realtime.
+
+Implement REAL task stages:
+
+1. Assigned
+2. Planning
+3. Researching
+4. Coding
+5. Debugging
+6. Testing
+7. Deploying
+8. Completed
+
+Each stage:
+- changes character animation
+- changes location
+- updates progress
+- updates Telegram notifications
+
+━━━━━━━━━━━━━━━━━━
+TASK ASSIGNMENT UI
+━━━━━━━━━━━━━━━━━━
+
+Redesign the “Assign Task” system.
+
+When user clicks:
+“Assign Task”
+
+Open compact floating modal:
+- task prompt
+- priority
+- project type
+- assign preferred agent
+
+After submit:
+- manager analyzes task
+- subtasks generated
+- workers assigned automatically
+
+━━━━━━━━━━━━━━━━━━
+TASK VISUALIZATION
+━━━━━━━━━━━━━━━━━━
+
+Display tasks directly in world.
+
+Show:
+- floating task icons
+- progress bars
+- speech bubbles
+- workstation indicators
+- realtime activity
+
+DO NOT use giant UI panels.
+
+━━━━━━━━━━━━━━━━━━
+REALTIME CLOCK SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Add a REAL realtime clock synced to real-world time.
+
+Features:
+- live clock
+- dynamic lighting
+- day/night cycle
+- office ambience changes
+
+Morning:
+- bright office
+- energetic agents
+
+Night:
+- darker office
+- glowing monitors
+- reduced activity
+
+━━━━━━━━━━━━━━━━━━
+TELEGRAM INTEGRATION
+━━━━━━━━━━━━━━━━━━
+
+Integrate FULL Telegram automation.
+
+Use:
+- node-telegram-bot-api
+
+━━━━━━━━━━━━━━━━━━
+TELEGRAM FEATURES
+━━━━━━━━━━━━━━━━━━
+
+Telegram acts as:
+- remote control center
+- task manager
+- colony notification system
+
+Send realtime notifications:
+- task started
+- files created
+- bugs found
+- deployment completed
+- errors
+- agent status updates
+
+━━━━━━━━━━━━━━━━━━
+TELEGRAM COMMANDS
+━━━━━━━━━━━━━━━━━━
+
+Implement commands:
+
+/build
+/status
+/agents
+/projects
+/deploy
+/pause
+/resume
+/help
+
+Example:
+
+/build portfolio website
+
+This should:
+- create task
+- trigger orchestrator
+- assign agents
+- start realtime execution
+
+━━━━━━━━━━━━━━━━━━
+REAL EXECUTION SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Tasks must NOT be fake.
+
+AI workers must:
+- generate real code
+- save real files
+- create projects
+- run commands
+- deploy applications
+
+Use:
+- OpenAI / Claude / Gemini
+- filesystem persistence
+- task queues
+- backend workers
+
+━━━━━━━━━━━━━━━━━━
+WORKSPACE FILESYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Create real directories:
+
+/workspace/projects
+/workspace/logs
+/workspace/deployments
+
+Each task creates a REAL project folder.
+
+━━━━━━━━━━━━━━━━━━
+MOBILE UI OPTIMIZATION
+━━━━━━━━━━━━━━━━━━
+
+Completely optimize for mobile.
+
+Requirements:
+- fullscreen world map
+- floating controls
+- collapsible menus
+- smooth touch drag
+- pinch zoom
+- responsive scaling
+- optimized rendering
+
+The MAP must remain visible at all times.
+
+━━━━━━━━━━━━━━━━━━
+UI STYLE
+━━━━━━━━━━━━━━━━━━
+
+Use:
+- cozy office aesthetic
+- soft modern colors
+- subtle futuristic details
+- simulation-game interface
+
+DO NOT use:
+- giant neon borders
+- hacker terminal UI
+- oversized panels
+- dashboard-style overlays
+
+━━━━━━━━━━━━━━━━━━
+WORLD IMMERSION
+━━━━━━━━━━━━━━━━━━
+
+Add:
+- coffee breaks
+- random conversations
+- idle behavior
+- blinking monitors
+- typing effects
+- ambient animations
+- workstation ownership
+- office sounds
+
+━━━━━━━━━━━━━━━━━━
+TECH STACK
+━━━━━━━━━━━━━━━━━━
+
+Frontend:
+- React
+- PhaserJS
+- TailwindCSS
+- Zustand
+
+Backend:
+- Node.js
+- Express
+- Socket.io
+- BullMQ
+- Redis
+
+Automation:
+- OpenAI / Claude / Gemini
+- Telegram Bot API
+- filesystem engine
+
+━━━━━━━━━━━━━━━━━━
+FINAL RESULT
+━━━━━━━━━━━━━━━━━━
+
+The final application should feel like:
+
+“A realtime AI software company simulation where autonomous 2D AI workers build software projects while the user monitors and controls the colony through both the workspace and Telegram.”
+
+This must be:
+- realtime
+- persistent
+- alive
+- interactive
+- mobile optimized
+- visually immersive
+
+NOT a fake dashboard simulation.
