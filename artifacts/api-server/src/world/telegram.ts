@@ -6,6 +6,7 @@ import { terminalExec, browserFetch } from "./tools.js";
 import { getWorkspaceFiles, WorkspaceManager } from "./workspace.js";
 import { getPreviewUrl } from "./tools.js";
 import { handleApprovalCallback } from "./approvalSystem.js";
+import { openai } from "@workspace/integrations-openai-ai-server";
 import fs from "fs/promises";
 
 let bot: TelegramBot | null = null;
@@ -17,7 +18,7 @@ type CreateTaskFn = (title: string, description: string, priority: string) => Pr
 
 // ─── ZIP + File Delivery ─────────────────────────────────────────────────────
 
-async function sendWorkspaceFiles(chatId: string, taskId: string, taskTitle: string): Promise<void> {
+export async function sendWorkspaceFiles(chatId: string, taskId: string, taskTitle: string): Promise<void> {
   if (!bot) return;
   const ws = new WorkspaceManager(taskId);
   const files = await ws.listFiles().catch(() => [] as Array<{ name: string; size: number }>);
@@ -678,25 +679,88 @@ export function initTelegramBot(createTaskFn: CreateTaskFn) {
         } // end switch
 
       // ═══════════════════════════════════════════════════════════════════════
-      // BRANCH 2: PLAIN TEXT → AI Task Orchestrator
-      // Only non-command messages reach here
+      // BRANCH 2: PLAIN TEXT → Conversational AI Business Assistant
+      // Natural questions/ideas get AI chat; explicit build requests get tasks
       // ═══════════════════════════════════════════════════════════════════════
       } else {
-        await bot!.sendMessage(chatId, `🤖 Sending to AI Colony...\n\n*"${text.slice(0, 80)}"*`, { parse_mode: "Markdown" });
-        try {
-          const task = await createTaskFn(
-            text.length > 60 ? text.slice(0, 60) + "…" : text,
-            text, "high"
-          );
-          await bot!.sendMessage(chatId, [
-            `✅ *Task Created!*`, "",
-            `📋 *${task.title}*`,
-            `🆔 \`${task.id.slice(0, 8)}\``, "",
-            `ARIA is breaking this into subtasks and assigning agents.`,
-            `Use /logs \`${task.id.slice(0, 8)}\` to watch live progress.`,
-          ].join("\n"), { parse_mode: "Markdown" });
-        } catch (err: any) {
-          await bot!.sendMessage(chatId, `❌ Failed to create task: ${err.message}`);
+        // Detect if the message is an explicit automation/build request
+        const buildKeywords = /^(build|create|make|generate|write|research|analyze|design|develop|launch|set up|draft|produce|optimize|find me|get me)\b/i;
+        const isExplicitBuild = buildKeywords.test(text.trim()) && text.length > 15;
+
+        if (isExplicitBuild) {
+          // Treat as a build task
+          await bot!.sendMessage(chatId, `🚀 Got it — dispatching to the colony...\n\n*"${text.slice(0, 80)}"*`, { parse_mode: "Markdown" });
+          try {
+            const task = await createTaskFn(
+              text.length > 60 ? text.slice(0, 60) + "…" : text,
+              text, "high"
+            );
+            await bot!.sendMessage(chatId, [
+              `✅ *Task Created!*`, "",
+              `📋 *${task.title}*`,
+              `🆔 \`${task.id.slice(0, 8)}\``, "",
+              `ARIA is breaking this into subtasks and assigning agents.`,
+              `Use /logs \`${task.id.slice(0, 8)}\` to watch live progress.`,
+              `Files will be sent automatically when done.`,
+            ].join("\n"), { parse_mode: "Markdown" });
+          } catch (err: any) {
+            await bot!.sendMessage(chatId, `❌ Failed to create task: ${err.message}`);
+          }
+        } else {
+          // Conversational AI mode — respond like a smart business assistant
+          try {
+            const completion = await openai.chat.completions.create({
+              model: "gpt-4o-mini",
+              max_completion_tokens: 400,
+              messages: [
+                {
+                  role: "system",
+                  content: [
+                    "You are the AI Colony OS assistant — a smart, warm, and practical AI business advisor for a premium hampers gift basket company in Indonesia.",
+                    "",
+                    "Your personality: Professional, creative, actionable. You speak like a knowledgeable business partner.",
+                    "You help with: branding, social media, packaging, SEO, competitor research, content, pricing, seasonal campaigns.",
+                    "",
+                    "Your AI agent team:",
+                    "• ARIA — Strategy & planning",
+                    "• SAGE — Research & competitor analysis",
+                    "• ECHO — Copywriting & SEO articles",
+                    "• NOVA — Social media captions, TikTok, hashtags",
+                    "• PIXEL — Design & branding",
+                    "• BOLT — Tech & automation",
+                    "• GLITCH — SEO optimization",
+                    "• NEXUS — Publishing & deployment",
+                    "• VAULT — Browser automation",
+                    "",
+                    "Format your reply:",
+                    "- Keep it under 250 words",
+                    "- Use bullet points for lists",
+                    "- Bold *key terms* with asterisks",
+                    "- End with ONE specific actionable suggestion",
+                    "- If an agent can execute this, mention the command: `/build [task]` or the specific hampers command",
+                  ].join("\n"),
+                },
+                { role: "user", content: text },
+              ],
+            });
+
+            const reply = completion.choices[0]?.message?.content?.trim()
+              || "I'm not sure how to help with that. Try /help for a list of commands or /hampers for the business suite.";
+
+            await bot!.sendMessage(chatId, reply, { parse_mode: "Markdown" });
+          } catch (err: any) {
+            // Fallback if AI fails — acknowledge and offer commands
+            await bot!.sendMessage(chatId, [
+              `💬 Received your message.`,
+              ``,
+              `I can help you with the hampers business! Try:`,
+              `• /hampers — full business command suite`,
+              `• /caption [product] — Instagram captions`,
+              `• /tiktok [product] — TikTok scripts`,
+              `• /build [task] — assign any task to the colony`,
+              `• /help — full command list`,
+            ].join("\n"), { parse_mode: "Markdown" });
+          }
         }
       }
     }); // end bot.on("message")

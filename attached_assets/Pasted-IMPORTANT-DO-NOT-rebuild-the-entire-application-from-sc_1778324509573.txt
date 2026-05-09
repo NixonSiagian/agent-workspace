@@ -1,0 +1,451 @@
+IMPORTANT:
+DO NOT rebuild the entire application from scratch.
+
+The current AI Colony OS already has:
+- Telegram integration
+- AI agents
+- realtime logs
+- 2D world
+- automation workflows
+- browser automation concepts
+
+Your task is to STABILIZE, ORGANIZE, and UPGRADE the existing system incrementally.
+
+━━━━━━━━━━━━━━━━━━
+MAIN GOAL
+━━━━━━━━━━━━━━━━━━
+
+Build a STABLE autonomous AI business operating system for a hampers basket business.
+
+The system should function like:
+- OpenClaw
+- a realtime AI workforce
+- an AI business assistant
+- a cozy coworking simulation
+- a Telegram-controlled automation company
+
+━━━━━━━━━━━━━━━━━━
+CRITICAL RULES
+━━━━━━━━━━━━━━━━━━
+
+1. DO NOT fake execution.
+2. DO NOT fake deployments.
+3. DO NOT generate fake placeholder logs.
+4. DO NOT overwrite working systems unnecessarily.
+5. PRIORITIZE stability over complexity.
+6. KEEP the project mobile-friendly.
+7. KEEP Telegram as the main user interface.
+
+━━━━━━━━━━━━━━━━━━
+PHASE 1 — REACT STABILITY FIXES
+━━━━━━━━━━━━━━━━━━
+
+FIRST fix the current crash:
+
+“Maximum update depth exceeded”
+
+ROOT CAUSE:
+React state is incorrectly handling:
+- realtime world updates
+- socket streams
+- animation loops
+- logs streaming
+- agent movement
+- camera updates
+
+━━━━━━━━━━━━━━━━━━
+REQUIRED FIXES
+━━━━━━━━━━━━━━━━━━
+
+1. Audit ALL useEffect hooks
+2. Remove recursive state updates
+3. Prevent duplicated socket listeners
+4. Use socket.off() cleanup
+5. Throttle realtime socket events
+6. Use requestAnimationFrame where appropriate
+7. Batch realtime updates
+8. Prevent excessive rerenders
+9. Optimize Zustand selectors
+
+GOOD:
+state => state.agents
+
+BAD:
+state => ({ agents: state.agents })
+
+10. Replace:
+setLogs([...logs, newLog])
+
+WITH:
+setLogs(prev => [...prev, newLog])
+
+━━━━━━━━━━━━━━━━━━
+IMPORTANT ARCHITECTURE
+━━━━━━━━━━━━━━━━━━
+
+React should ONLY handle:
+- UI panels
+- menus
+- task modals
+- overlays
+- buttons
+
+Phaser should handle:
+- world rendering
+- agent movement
+- animations
+- camera
+- pathfinding
+- realtime simulation
+
+DO NOT use React state for realtime world rendering.
+
+━━━━━━━━━━━━━━━━━━
+MOBILE OPTIMIZATION
+━━━━━━━━━━━━━━━━━━
+
+Optimize specifically for:
+- Replit mobile webview
+- iPhone Safari
+- low-memory rendering
+
+Reduce:
+- rerenders
+- websocket spam
+- animation updates in React
+
+The app must run smoothly without crashing.
+
+━━━━━━━━━━━━━━━━━━
+PHASE 2 — TELEGRAM COMMAND ROUTING
+━━━━━━━━━━━━━━━━━━
+
+Current problem:
+All Telegram messages are treated as automation tasks.
+
+Fix command routing.
+
+━━━━━━━━━━━━━━━━━━
+SYSTEM COMMANDS
+━━━━━━━━━━━━━━━━━━
+
+These commands MUST bypass AI workflows:
+
+/help
+/menu
+/status
+/logs
+/agents
+/projects
+/workspace
+
+━━━━━━━━━━━━━━━━━━
+AUTOMATION COMMANDS
+━━━━━━━━━━━━━━━━━━
+
+These commands trigger workflows:
+
+/build
+/medium
+/deploy
+/automate
+/publish
+
+━━━━━━━━━━━━━━━━━━
+CHAT MODE
+━━━━━━━━━━━━━━━━━━
+
+If the user sends NORMAL text:
+→ conversational AI mode
+
+Examples:
+- “how should I improve my hampers branding?”
+- “give me luxury packaging ideas”
+- “what content should I post today?”
+
+The bot should respond naturally like an AI business assistant.
+
+━━━━━━━━━━━━━━━━━━
+AUTOMATION MODE
+━━━━━━━━━━━━━━━━━━
+
+If the user sends slash workflow commands:
+→ trigger AI colony automation
+
+Examples:
+- /build landing page
+- /medium hampers basket
+- /automate competitor research
+
+━━━━━━━━━━━━━━━━━━
+PHASE 3 — TELEGRAM RESULT FORMATTER
+━━━━━━━━━━━━━━━━━━
+
+Current problem:
+The bot dumps raw logs and messy markdown.
+
+This creates bad UX.
+
+━━━━━━━━━━━━━━━━━━
+NEW TELEGRAM UX
+━━━━━━━━━━━━━━━━━━
+
+Separate:
+1. SYSTEM LOGS
+2. USER RESPONSES
+
+━━━━━━━━━━━━━━━━━━
+SYSTEM LOGS
+━━━━━━━━━━━━━━━━━━
+
+Compact monitoring logs:
+- agent execution
+- file creation
+- deployment progress
+
+Do NOT spam the user.
+
+━━━━━━━━━━━━━━━━━━
+USER RESPONSES
+━━━━━━━━━━━━━━━━━━
+
+Generate clean formatted summaries.
+
+Example:
+
+✅ Branding Concept Ready
+
+Your hampers branding direction has been completed.
+
+Included:
+- logo direction
+- packaging ideas
+- moodboard concepts
+- typography recommendations
+
+Generated files are attached below.
+
+━━━━━━━━━━━━━━━━━━
+FINAL RESPONSE PIPELINE
+━━━━━━━━━━━━━━━━━━
+
+workflow
+↓
+raw outputs
+↓
+AI formatter
+↓
+human-readable summary
+↓
+Telegram delivery
+
+━━━━━━━━━━━━━━━━━━
+PHASE 4 — TELEGRAM FILE DELIVERY
+━━━━━━━━━━━━━━━━━━
+
+IMPORTANT:
+The user hosts on Replit and uses mobile.
+
+Telegram is the PRIMARY FILE ACCESS SYSTEM.
+
+After every completed workflow:
+
+1. Scan generated workspace folder
+2. Collect generated files
+3. Compress outputs into ZIP
+4. Send all files to Telegram automatically
+
+Send:
+- HTML
+- TXT
+- JSON
+- images
+- ZIP archives
+- deployment URLs
+- previews
+
+Use:
+- bot.sendMessage()
+- bot.sendDocument()
+- bot.sendPhoto()
+
+━━━━━━━━━━━━━━━━━━
+ZIP SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Automatically:
+- archive generated folders
+- create ZIP packages
+- send ZIP to Telegram
+
+Use:
+- archiver
+
+━━━━━━━━━━━━━━━━━━
+PHASE 5 — REAL EXECUTION
+━━━━━━━━━━━━━━━━━━
+
+Replace fake simulation logic.
+
+Agents must:
+- create REAL files
+- save REAL outputs
+- run REAL workflows
+- generate REAL logs
+
+Use:
+- filesystem persistence
+- backend workers
+- task queues
+
+Example:
+Instead of fake:
+“Created index.html”
+
+Actually create:
+./workspace/projects/index.html
+
+━━━━━━━━━━━━━━━━━━
+PHASE 6 — BUSINESS AUTOMATION
+━━━━━━━━━━━━━━━━━━
+
+Focus on REAL hampers basket business workflows.
+
+Implement:
+- SEO article generation
+- Instagram captions
+- TikTok hooks
+- hashtag generation
+- competitor analysis
+- trend monitoring
+- branding ideas
+- packaging ideas
+- marketplace optimization
+
+━━━━━━━━━━━━━━━━━━
+PHASE 7 — BROWSER AUTOMATION
+━━━━━━━━━━━━━━━━━━
+
+Integrate:
+- Playwright
+
+Use browser automation ONLY for:
+- research
+- publishing
+- marketplace assistance
+- form automation
+
+Before purchases:
+- require Telegram approval
+
+DO NOT:
+- bypass OTP
+- auto-pay
+- auto-transfer money
+
+━━━━━━━━━━━━━━━━━━
+AI AGENTS
+━━━━━━━━━━━━━━━━━━
+
+Agents:
+- ARIA → Manager
+- SAGE → Research
+- ECHO → Copywriter
+- NOVA → Social Media
+- PIXEL → Designer
+- BOLT → Developer
+- GLITCH → SEO/Debugger
+- NEXUS → Publisher
+- VAULT → Browser Automation
+
+Each agent must:
+- have memory
+- have roles
+- continue tasks over time
+- reflect REAL backend activity
+
+━━━━━━━━━━━━━━━━━━
+PHASE 8 — UI & WORLD IMPROVEMENTS
+━━━━━━━━━━━━━━━━━━
+
+AFTER stability is complete:
+
+Transform the UI into:
+- cozy
+- colorful
+- warm
+- immersive
+- startup-office themed
+
+Inspirations:
+- Gather Town
+- Stardew Valley office
+- cozy coworking spaces
+
+Avoid:
+- hacker UI
+- cyberpunk terminals
+- giant neon borders
+
+━━━━━━━━━━━━━━━━━━
+2D WORLD RULES
+━━━━━━━━━━━━━━━━━━
+
+The map must remain visible.
+
+Use:
+- floating UI
+- compact overlays
+- speech bubbles
+- lightweight animations
+
+━━━━━━━━━━━━━━━━━━
+WORKSPACE AREAS
+━━━━━━━━━━━━━━━━━━
+
+Create:
+🌸 Creative Studio
+📈 Marketing Room
+💻 SEO Workspace
+☕ Coffee Lounge
+📸 Product Studio
+📦 Packaging Station
+🧠 Research Lab
+🚀 Deploy Bay
+
+━━━━━━━━━━━━━━━━━━
+2D CHARACTER SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Create expressive animated office worker characters.
+
+Each character should have:
+- unique hairstyle
+- clothing
+- accessories
+- workstation
+- personality
+
+Animations:
+- walking
+- typing
+- brainstorming
+- talking
+- coffee breaks
+- researching
+
+━━━━━━━━━━━━━━━━━━
+FINAL GOAL
+━━━━━━━━━━━━━━━━━━
+
+Build a STABLE realtime AI business operating system where animated AI workers help run a hampers basket business, perform automation workflows, generate business content, execute browser automation safely, and automatically deliver all generated results directly to Telegram.
+
+The application must:
+- run smoothly on mobile
+- avoid React crashes
+- avoid infinite rerenders
+- avoid fake simulations
+- support realtime execution
+- feel alive and immersive
+- work as a conversational AI assistant
+- keep Telegram as the main control center

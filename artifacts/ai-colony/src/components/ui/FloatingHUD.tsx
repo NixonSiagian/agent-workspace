@@ -1,11 +1,10 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
   useGetColonyStats,
   useListTasks,
-  useListAgents,
   useListEvents,
   useGetAgent,
   getGetAgentQueryKey,
@@ -398,24 +397,35 @@ export function FloatingHUD() {
   const selectedAgentId = useColonyStore(s => s.selectedAgentId);
   const setSelectedAgent = useColonyStore(s => s.setSelectedAgent);
 
-  const { data: stats } = useGetColonyStats({ query: { refetchInterval: 8000, staleTime: 5000 } });
-  const { data: serverTasks } = useListTasks(undefined, { query: { refetchInterval: 15000, staleTime: 10000 } });
-  const { data: serverAgents } = useListAgents({ query: { refetchInterval: 30000, staleTime: 20000 } });
-  const { data: serverEvents } = useListEvents(undefined, { query: { refetchInterval: 60000, staleTime: 30000 } });
+  // Stats — lightweight, poll every 10s
+  const { data: stats } = useGetColonyStats({ query: { refetchInterval: 10000, staleTime: 8000 } });
 
-  const agentKey = getGetAgentQueryKey(selectedAgentId ?? '');
-  const { data: selectedAgent } = useGetAgent(selectedAgentId ?? '', {
-    query: { enabled: !!selectedAgentId, queryKey: agentKey, staleTime: 10000 },
+  // Tasks — one-time load for log seeding; socket handles live updates
+  const { data: serverTasks } = useListTasks(undefined, {
+    query: { refetchOnWindowFocus: false, staleTime: Infinity },
   });
 
-  // Seed store ONCE on initial load only — ref guard prevents re-seeding on every refetch
+  // Events — one-time load; socket handles live updates
+  const { data: serverEvents } = useListEvents(undefined, {
+    query: { refetchOnWindowFocus: false, staleTime: Infinity },
+  });
+
+  // Stable query key — only recomputed when selectedAgentId changes
+  const agentKey = useMemo(
+    () => getGetAgentQueryKey(selectedAgentId ?? ''),
+    [selectedAgentId]
+  );
+  const { data: selectedAgent } = useGetAgent(selectedAgentId ?? '', {
+    query: { enabled: !!selectedAgentId, queryKey: agentKey, staleTime: 15000 },
+  });
+
+  // Seed task list + logs ONCE on initial load — socket handles updates after this
   const seededRef = useRef(false);
   useEffect(() => {
     if (seededRef.current || !serverTasks) return;
     seededRef.current = true;
     const store = useColonyStore.getState();
     store.setTasks(serverTasks);
-    // Seed task logs from initial server payload (logs come via socket after this)
     for (const t of serverTasks) {
       if (Array.isArray((t as any).logs) && (t as any).logs.length > 0) {
         store.setTaskLogs(t.id, (t as any).logs as string[]);
@@ -423,12 +433,14 @@ export function FloatingHUD() {
     }
   }, [serverTasks]);
 
-  const agentSeededRef = useRef(false);
+  // Seed events ONCE — socket delivers new events in real-time
+  const eventSeededRef = useRef(false);
   useEffect(() => {
-    if (agentSeededRef.current || !serverAgents) return;
-    agentSeededRef.current = true;
-    useColonyStore.getState().setAgents(serverAgents);
-  }, [serverAgents]);
+    if (eventSeededRef.current || !serverEvents?.length) return;
+    eventSeededRef.current = true;
+    const store = useColonyStore.getState();
+    serverEvents.forEach(e => store.addEvent(e));
+  }, [serverEvents]);
 
   // Auto-open panel for the first active task — use ref to avoid activePanelTaskId in deps
   const activePanelTaskIdRef = useRef<string | null>(null);
@@ -478,10 +490,10 @@ export function FloatingHUD() {
   const healthColor = health > 80 ? '#22c55e' : health > 50 ? '#eab308' : '#ef4444';
   const avgEnergy = stats?.avgEnergy ?? 0;
 
-  // Memoize expensive list computations — only recompute when their source data changes
+  // Events come from the store (seeded once + pushed via socket)
   const allEvents = useMemo(
-    () => [...(serverEvents || []), ...events].slice(-100),
-    [serverEvents, events]
+    () => [...events].slice(-100),
+    [events]
   );
   const recentTasks = useMemo(
     () => [...storeTasks].reverse().slice(0, 10),
