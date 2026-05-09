@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -391,49 +391,63 @@ export function FloatingHUD() {
   const eventsEndRef = useRef<HTMLDivElement>(null);
   const { clock, icon, isNight } = useClock();
 
+  // Individual selectors — each one only re-renders when its specific slice changes
   const agents = useColonyStore(s => s.agents);
   const storeTasks = useColonyStore(s => s.tasks);
   const events = useColonyStore(s => s.events);
   const selectedAgentId = useColonyStore(s => s.selectedAgentId);
-  const setTasks = useColonyStore(s => s.setTasks);
-  const setAgents = useColonyStore(s => s.setAgents);
   const setSelectedAgent = useColonyStore(s => s.setSelectedAgent);
-  const setTaskLogs = useColonyStore(s => s.setTaskLogs);
 
-  const { data: stats } = useGetColonyStats({ query: { refetchInterval: 5000 } });
-  const { data: serverTasks } = useListTasks(undefined, { query: { refetchInterval: 8000 } });
-  const { data: serverAgents } = useListAgents({ query: { refetchInterval: 20000 } });
-  const { data: serverEvents } = useListEvents(undefined, { query: { refetchInterval: 30000 } });
+  const { data: stats } = useGetColonyStats({ query: { refetchInterval: 8000, staleTime: 5000 } });
+  const { data: serverTasks } = useListTasks(undefined, { query: { refetchInterval: 15000, staleTime: 10000 } });
+  const { data: serverAgents } = useListAgents({ query: { refetchInterval: 30000, staleTime: 20000 } });
+  const { data: serverEvents } = useListEvents(undefined, { query: { refetchInterval: 60000, staleTime: 30000 } });
 
   const agentKey = getGetAgentQueryKey(selectedAgentId ?? '');
   const { data: selectedAgent } = useGetAgent(selectedAgentId ?? '', {
-    query: { enabled: !!selectedAgentId, queryKey: agentKey },
+    query: { enabled: !!selectedAgentId, queryKey: agentKey, staleTime: 10000 },
   });
 
-  useEffect(() => { if (serverTasks) setTasks(serverTasks); }, [serverTasks, setTasks]);
-  useEffect(() => { if (serverAgents) setAgents(serverAgents); }, [serverAgents, setAgents]);
-
-  // When a task is fetched from server, seed its logs into the store
+  // Seed store ONCE on initial load only — ref guard prevents re-seeding on every refetch
+  const seededRef = useRef(false);
   useEffect(() => {
-    if (!serverTasks) return;
+    if (seededRef.current || !serverTasks) return;
+    seededRef.current = true;
+    const store = useColonyStore.getState();
+    store.setTasks(serverTasks);
+    // Seed task logs from initial server payload (logs come via socket after this)
     for (const t of serverTasks) {
-      if (t.logs && Array.isArray(t.logs) && t.logs.length > 0) {
-        setTaskLogs(t.id, t.logs as string[]);
+      if (Array.isArray((t as any).logs) && (t as any).logs.length > 0) {
+        store.setTaskLogs(t.id, (t as any).logs as string[]);
       }
     }
-  }, [serverTasks, setTaskLogs]);
+  }, [serverTasks]);
 
-  // Auto-open panel for first active task
+  const agentSeededRef = useRef(false);
   useEffect(() => {
-    if (activePanelTaskId) return;
+    if (agentSeededRef.current || !serverAgents) return;
+    agentSeededRef.current = true;
+    useColonyStore.getState().setAgents(serverAgents);
+  }, [serverAgents]);
+
+  // Auto-open panel for the first active task — use ref to avoid activePanelTaskId in deps
+  const activePanelTaskIdRef = useRef<string | null>(null);
+  activePanelTaskIdRef.current = activePanelTaskId;
+  useEffect(() => {
+    if (activePanelTaskIdRef.current) return;
     const active = storeTasks.find(t => t.status === 'in_progress' || t.status === 'planning');
     if (active) setActivePanelTaskId(active.id);
-  }, [storeTasks, activePanelTaskId]);
+  }, [storeTasks]); // only re-runs when storeTasks changes, not when panel state changes
 
+  // Scroll event log to bottom — throttle via ref so we don't scroll on every render
+  const scrollScheduledRef = useRef(false);
   useEffect(() => {
-    if (showEvents && eventsEndRef.current) {
-      eventsEndRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
+    if (!showEvents || scrollScheduledRef.current) return;
+    scrollScheduledRef.current = true;
+    requestAnimationFrame(() => {
+      eventsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      scrollScheduledRef.current = false;
+    });
   }, [events, showEvents]);
 
   const { register, handleSubmit, reset, formState: { errors }, setValue, watch } = useForm<TaskFormData>({
@@ -456,14 +470,27 @@ export function FloatingHUD() {
     createTask({ data });
   };
 
-  const activeCount = agents.filter(a => a.state !== 'sleeping' && a.state !== 'idle').length;
+  const activeCount = useMemo(
+    () => agents.filter(a => a.state !== 'sleeping' && a.state !== 'idle').length,
+    [agents]
+  );
   const health = stats?.colonyHealth ?? 100;
   const healthColor = health > 80 ? '#22c55e' : health > 50 ? '#eab308' : '#ef4444';
   const avgEnergy = stats?.avgEnergy ?? 0;
 
-  const allEvents = [...(serverEvents || []), ...events].slice(-100);
-  const recentTasks = [...storeTasks].reverse().slice(0, 10);
-  const activeTasks = storeTasks.filter(t => t.status === 'in_progress' || t.status === 'planning');
+  // Memoize expensive list computations — only recompute when their source data changes
+  const allEvents = useMemo(
+    () => [...(serverEvents || []), ...events].slice(-100),
+    [serverEvents, events]
+  );
+  const recentTasks = useMemo(
+    () => [...storeTasks].reverse().slice(0, 10),
+    [storeTasks]
+  );
+  const activeTasks = useMemo(
+    () => storeTasks.filter(t => t.status === 'in_progress' || t.status === 'planning'),
+    [storeTasks]
+  );
 
   return (
     <>

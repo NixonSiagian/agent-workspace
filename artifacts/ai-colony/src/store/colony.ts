@@ -17,9 +17,7 @@ interface ColonyStore {
   events: WorldEvent[];
   selectedAgentId: string | null;
   worldTime: string;
-  // workspaceFiles: taskId -> list of filenames
   workspaceFiles: Record<string, string[]>;
-  // taskLogs: taskId -> list of log lines
   taskLogs: Record<string, string[]>;
   setAgents: (agents: Agent[]) => void;
   updateAgentTick: (updates: AgentTickUpdate[], tickCount: number) => void;
@@ -35,7 +33,11 @@ interface ColonyStore {
   setTaskLogs: (taskId: string, lines: string[]) => void;
 }
 
-export const useColonyStore = create<ColonyStore>((set) => ({
+// Throttle agentTick updates — only apply if at least 200ms have passed
+// This prevents rapid socket ticks from overwhelming React's update queue
+let lastTickApplied = 0;
+
+export const useColonyStore = create<ColonyStore>((set, get) => ({
   agents: [],
   tasks: [],
   events: [],
@@ -46,17 +48,36 @@ export const useColonyStore = create<ColonyStore>((set) => ({
 
   setAgents: (agents) => set({ agents }),
 
-  updateAgentTick: (updates) =>
-    set((state) => {
-      const updatedAgents = [...state.agents];
-      for (const update of updates) {
-        const index = updatedAgents.findIndex((a) => a.id === update.id);
-        if (index !== -1) {
-          updatedAgents[index] = { ...updatedAgents[index], ...update } as Agent;
+  updateAgentTick: (updates, _tickCount) => {
+    const now = Date.now();
+    // Throttle: skip tick if last one was applied less than 200ms ago
+    // The Phaser game reads directly from getState() at 60fps so it's unaffected
+    if (now - lastTickApplied < 200) return;
+    lastTickApplied = now;
+
+    const currentAgents = get().agents;
+    if (currentAgents.length === 0) return;
+
+    const updatedAgents = currentAgents.slice(); // shallow copy
+    let changed = false;
+    for (const update of updates) {
+      const index = updatedAgents.findIndex((a) => a.id === update.id);
+      if (index !== -1) {
+        const prev = updatedAgents[index];
+        // Only update if something actually changed (avoid needless re-renders)
+        if (
+          prev.posX !== update.posX ||
+          prev.posY !== update.posY ||
+          prev.state !== update.state ||
+          prev.energy !== update.energy
+        ) {
+          updatedAgents[index] = { ...prev, ...update } as Agent;
+          changed = true;
         }
       }
-      return { agents: updatedAgents };
-    }),
+    }
+    if (changed) set({ agents: updatedAgents });
+  },
 
   updateAgent: (agent) =>
     set((state) => ({

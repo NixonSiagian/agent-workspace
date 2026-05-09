@@ -3,66 +3,80 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
-import { useEffect } from "react";
+import { useEffect, memo } from "react";
 import { io } from "socket.io-client";
 import { useColonyStore } from "@/store/colony";
 import PhaserGame from "@/components/PhaserGame";
 import { FloatingHUD } from "@/components/ui/FloatingHUD";
 import { useGetWorldState } from "@workspace/api-client-react";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5000,
+      retry: 1,
+    },
+  },
+});
 
-function Colony() {
-  const {
-    updateAgentTick,
-    updateAgent,
-    addEvent,
-    updateTask,
-    setWorldState,
-    addWorkspaceFile,
-    appendTaskLog,
-  } = useColonyStore();
+// Memoized so parent re-renders don't cascade down into Phaser
+const PhaserGameMemo = memo(PhaserGame);
+const FloatingHUDMemo = memo(FloatingHUD);
 
-  const { data: worldState } = useGetWorldState({
-    query: { refetchOnWindowFocus: false },
-  });
-
-  useEffect(() => {
-    if (worldState) setWorldState(worldState);
-  }, [worldState, setWorldState]);
-
+function useSocketSync() {
   useEffect(() => {
     const socket = io({ path: "/api/socket.io", transports: ["polling", "websocket"] });
 
     socket.on("agentTick", (data: { updates: any[]; tickCount: number }) => {
-      updateAgentTick(data.updates, data.tickCount);
+      useColonyStore.getState().updateAgentTick(data.updates, data.tickCount);
     });
 
-    socket.on("agentUpdate", (agent: any) => updateAgent(agent));
-
-    socket.on("worldEvent", (event: any) => addEvent(event));
-
-    socket.on("taskUpdate", (data: any) => updateTask(data.id, data));
-
-    // Real execution: file created in workspace
-    socket.on("fileCreated", (data: { taskId: string; filename: string; timestamp: string }) => {
-      addWorkspaceFile(data.taskId, data.filename);
+    socket.on("agentUpdate", (agent: any) => {
+      useColonyStore.getState().updateAgent(agent);
     });
 
-    // Real execution: streaming log line from backend
+    socket.on("worldEvent", (event: any) => {
+      useColonyStore.getState().addEvent(event);
+    });
+
+    socket.on("taskUpdate", (data: any) => {
+      useColonyStore.getState().updateTask(data.id, data);
+    });
+
+    socket.on("fileCreated", (data: { taskId: string; filename: string }) => {
+      useColonyStore.getState().addWorkspaceFile(data.taskId, data.filename);
+    });
+
     socket.on("taskLog", (data: { taskId: string; line: string }) => {
-      appendTaskLog(data.taskId, data.line);
+      useColonyStore.getState().appendTaskLog(data.taskId, data.line);
     });
 
     return () => {
       socket.disconnect();
     };
-  }, [updateAgentTick, updateAgent, addEvent, updateTask, addWorkspaceFile, appendTaskLog]);
+  }, []); // Empty deps — socket created exactly once
+}
+
+function useWorldStateSync() {
+  const { data: worldState } = useGetWorldState({
+    query: { refetchOnWindowFocus: false, staleTime: Infinity },
+  });
+
+  useEffect(() => {
+    if (worldState) {
+      useColonyStore.getState().setWorldState(worldState);
+    }
+  }, [worldState]); // stable: only re-runs when worldState reference changes
+}
+
+function Colony() {
+  useSocketSync();
+  useWorldStateSync();
 
   return (
     <div className="fixed inset-0 w-full h-full overflow-hidden" style={{ background: '#b8a888' }}>
-      <PhaserGame />
-      <FloatingHUD />
+      <PhaserGameMemo />
+      <FloatingHUDMemo />
     </div>
   );
 }

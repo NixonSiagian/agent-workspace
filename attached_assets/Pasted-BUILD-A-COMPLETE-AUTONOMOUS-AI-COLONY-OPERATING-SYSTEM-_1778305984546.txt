@@ -1,0 +1,605 @@
+BUILD A COMPLETE AUTONOMOUS AI COLONY OPERATING SYSTEM FOR A HAMPERS BASKET BUSINESS.
+
+The application must combine:
+
+- OpenClaw-style automation
+- realtime AI workers
+- Telegram integration
+- browser automation
+- AI business workflows
+- cozy 2D simulation world
+- mobile-first UI
+- real execution systems
+- realtime task orchestration
+- backend file delivery to Telegram
+
+━━━━━━━━━━━━━━━━━━
+CORE CONCEPT
+━━━━━━━━━━━━━━━━━━
+
+This is NOT:
+- a fake dashboard
+- a chatbot
+- a terminal simulator
+- a static workflow viewer
+
+This IS:
+- a living AI startup company
+- an autonomous business automation system
+- a realtime AI workforce
+- a cozy coworking simulation
+- an OpenClaw-style AI operating system
+
+The AI Colony helps run and grow a hampers basket business automatically.
+
+━━━━━━━━━━━━━━━━━━
+MAIN BUSINESS AUTOMATIONS
+━━━━━━━━━━━━━━━━━━
+
+The AI Colony should automate:
+
+- SEO article generation
+- Medium workflows
+- Instagram captions
+- TikTok hooks
+- hashtag generation
+- product research
+- competitor analysis
+- trend monitoring
+- marketplace optimization
+- browser automation
+- Telegram notifications
+- content publishing
+- ecommerce workflows
+
+━━━━━━━━━━━━━━━━━━
+VISUAL DIRECTION
+━━━━━━━━━━━━━━━━━━
+
+The UI must feel like:
+- a cozy startup office
+- a creative coworking studio
+- a warm digital marketing agency
+- a colorful management simulation game
+
+Inspirations:
+- Gather Town
+- RimWorld interiors
+- Stardew Valley
+- cozy simulation games
+- modern coworking spaces
+
+DO NOT create:
+- hacker UI
+- cyberpunk dashboard
+- neon terminal interface
+- giant admin panels
+
+━━━━━━━━━━━━━━━━━━
+COLOR SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Use:
+- warm lighting
+- pastel colors
+- cream
+- beige
+- warm yellow
+- soft orange
+- mint green
+- soft pink
+- cozy purple accents
+
+Avoid:
+- excessive neon blue
+- dark black UI
+- terminal aesthetics
+
+━━━━━━━━━━━━━━━━━━
+2D WORLD SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Build a FULLSCREEN top-down 2D office world.
+
+The world must feel:
+- alive
+- immersive
+- colorful
+- productive
+- cozy
+
+━━━━━━━━━━━━━━━━━━
+WORKSPACE AREAS
+━━━━━━━━━━━━━━━━━━
+
+Create:
+
+🌸 Creative Studio
+📈 Marketing Room
+💻 SEO Workspace
+☕ Coffee Lounge
+📸 Product Photography Area
+📦 Packaging Station
+🧠 Research Lab
+🚀 Deploy Bay
+🖥 Server Room
+
+━━━━━━━━━━━━━━━━━━
+2D CHARACTER SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Create animated office worker characters.
+
+Inspirations:
+- Gather Town
+- Stardew Valley
+- cozy coworking games
+
+Each character must have:
+- unique hairstyle
+- outfit
+- accessories
+- workstation
+- personality
+- role identity
+
+━━━━━━━━━━━━━━━━━━
+AI AGENTS
+━━━━━━━━━━━━━━━━━━
+
+Create autonomous agents:
+
+- ARIA → Manager
+- SAGE → Researcher
+- ECHO → Copywriter
+- NOVA → Social Media Manager
+- PIXEL → Designer
+- BOLT → Developer
+- GLITCH → SEO/Debugger
+- NEXUS → Publisher/Deployment
+- VAULT → Browser Automation Agent
+
+Each agent has:
+- role
+- memory
+- task queue
+- current task
+- energy
+- mood
+- workstation
+- animation state
+- execution history
+
+━━━━━━━━━━━━━━━━━━
+2D ANIMATION SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Implement sprite animations:
+
+- idle
+- walking
+- typing
+- brainstorming
+- talking
+- coffee break
+- debugging
+- deploying
+- researching
+- sitting
+
+Characters must constantly move naturally.
+
+━━━━━━━━━━━━━━━━━━
+WORLD IMMERSION
+━━━━━━━━━━━━━━━━━━
+
+Add:
+- plants
+- coffee cups
+- sticky notes
+- animated monitors
+- warm lamps
+- office decorations
+- moving shadows
+- blinking notifications
+- typing effects
+- idle conversations
+
+The office should feel like:
+“A living AI creative company.”
+
+━━━━━━━━━━━━━━━━━━
+REALTIME TASKFLOW SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Tasks must continue over time.
+
+Workflow stages:
+
+Assigned
+↓
+Planning
+↓
+Researching
+↓
+Writing
+↓
+SEO Optimization
+↓
+Formatting
+↓
+Publishing
+↓
+Completed
+
+Each stage:
+- changes animation
+- changes workspace location
+- updates progress
+- streams realtime logs
+
+━━━━━━━━━━━━━━━━━━
+TASK ASSIGNMENT SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Create compact floating task modal.
+
+User can:
+- enter task
+- set priority
+- choose workflow type
+- assign preferred agent
+
+Manager automatically:
+- analyzes task
+- breaks into subtasks
+- distributes work
+
+━━━━━━━━━━━━━━━━━━
+REAL EXECUTION SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+NO fake simulation.
+
+Agents must:
+- generate real files
+- create real content
+- execute real commands
+- save outputs
+- run workflows
+- return real URLs
+
+Use:
+- filesystem persistence
+- backend workers
+- task queues
+- execution pipelines
+
+━━━━━━━━━━━━━━━━━━
+WORKSPACE FILESYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Create real directories:
+
+/workspace/projects
+/workspace/articles
+/workspace/logs
+/workspace/deployments
+
+Generated files must physically exist.
+
+━━━━━━━━━━━━━━━━━━
+TELEGRAM INTEGRATION
+━━━━━━━━━━━━━━━━━━
+
+Telegram becomes:
+- command center
+- remote control panel
+- workflow monitor
+- approval system
+- MAIN FILE ACCESS SYSTEM
+
+Use:
+- node-telegram-bot-api
+
+Install:
+npm install node-telegram-bot-api
+
+━━━━━━━━━━━━━━━━━━
+TELEGRAM COMMANDS
+━━━━━━━━━━━━━━━━━━
+
+Implement:
+
+/help
+/status
+/agents
+/projects
+/workspace
+/build
+/medium
+/deploy
+/publish
+/pause
+/resume
+/logs
+/automate
+
+━━━━━━━━━━━━━━━━━━
+TELEGRAM RESULT DELIVERY
+━━━━━━━━━━━━━━━━━━
+
+IMPORTANT:
+
+The user hosts on Replit and primarily uses mobile.
+
+ALL backend-generated files MUST automatically be sent to Telegram.
+
+After every completed workflow:
+
+1. Scan generated workspace folder
+2. Collect all files
+3. Compress outputs into ZIP
+4. Send everything to Telegram automatically
+
+Send:
+- HTML
+- TXT
+- JSON
+- images
+- PDFs
+- ZIP archives
+- deployment URLs
+- previews
+- logs
+
+Use:
+- bot.sendMessage()
+- bot.sendDocument()
+- bot.sendPhoto()
+
+Telegram becomes the PRIMARY way to access generated backend files.
+
+━━━━━━━━━━━━━━━━━━
+ZIP SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Automatically:
+- archive generated project folders
+- create downloadable ZIP packages
+- send ZIP to Telegram
+
+Use:
+- archiver
+
+Install:
+npm install archiver
+
+━━━━━━━━━━━━━━━━━━
+SEO ARTICLE AUTOMATION
+━━━━━━━━━━━━━━━━━━
+
+When user runs:
+
+/medium hampers basket
+
+Workflow:
+
+1. SAGE researches:
+- trending keywords
+- SEO opportunities
+- competitor content
+
+2. ECHO writes:
+- SEO article
+- metadata
+- CTA
+- hashtags
+
+3. GLITCH optimizes:
+- readability
+- keyword density
+- SEO score
+
+4. NOVA formats:
+- Medium-ready content
+- Telegram preview
+
+5. NEXUS publishes:
+- deployment
+- returns live URL
+
+━━━━━━━━━━━━━━━━━━
+BROWSER AUTOMATION
+━━━━━━━━━━━━━━━━━━
+
+Integrate:
+- Playwright
+
+Install:
+npm install playwright
+
+━━━━━━━━━━━━━━━━━━
+COMPUTER-USE TOOLS
+━━━━━━━━━━━━━━━━━━
+
+Implement:
+
+- browser.open()
+- browser.click()
+- browser.type()
+- browser.scroll()
+- browser.extract()
+- filesystem.write()
+- terminal.exec()
+- telegram.send()
+
+━━━━━━━━━━━━━━━━━━
+SUPPORTED AUTOMATIONS
+━━━━━━━━━━━━━━━━━━
+
+Support:
+- Medium publishing
+- marketplace workflows
+- flight searching
+- GoFood preparation
+- ecommerce workflows
+- form automation
+- product research
+- competitor monitoring
+
+━━━━━━━━━━━━━━━━━━
+APPROVAL SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Before purchases/payments:
+- send Telegram approval request
+- require manual confirmation
+
+Buttons:
+- CONFIRM
+- CANCEL
+
+DO NOT:
+- bypass OTP
+- auto transfer money
+- auto approve payments
+
+━━━━━━━━━━━━━━━━━━
+REALTIME SYSTEMS
+━━━━━━━━━━━━━━━━━━
+
+Use:
+- Socket.io
+- BullMQ
+- Redis
+- realtime event streaming
+
+━━━━━━━━━━━━━━━━━━
+MOBILE-FIRST UI
+━━━━━━━━━━━━━━━━━━
+
+Optimize fully for mobile:
+
+- fullscreen workspace map
+- floating controls
+- swipe menus
+- bottom dock
+- touch drag camera
+- pinch zoom
+- lightweight rendering
+
+The MAP must remain visible at all times.
+
+━━━━━━━━━━━━━━━━━━
+CAMERA SYSTEM
+━━━━━━━━━━━━━━━━━━
+
+Implement:
+- smooth drag
+- follow selected agent
+- zoom in/out
+- cinematic movement
+
+━━━━━━━━━━━━━━━━━━
+UI DESIGN RULES
+━━━━━━━━━━━━━━━━━━
+
+DO NOT:
+- use giant panels
+- block world view
+- create oversized overlays
+
+Use:
+- floating UI
+- compact windows
+- speech bubbles
+- task indicators
+- contextual popups
+
+━━━━━━━━━━━━━━━━━━
+REACT & REALTIME STABILITY FIXES
+━━━━━━━━━━━━━━━━━━
+
+Fix ALL infinite rerender loops.
+
+Current issue:
+“Maximum update depth exceeded”
+
+Requirements:
+
+1. Audit ALL useEffect hooks
+2. Prevent recursive setState loops
+3. Fix duplicated socket listeners
+4. Use proper cleanup with socket.off()
+5. Optimize realtime updates
+6. Throttle world state updates
+7. Prevent Zustand rerender loops
+8. Use functional state updates
+9. Move animation updates outside React render cycle
+
+Replace:
+setLogs([...logs, newLog])
+
+With:
+setLogs(prev => [...prev, newLog])
+
+Use:
+- requestAnimationFrame
+- throttling
+- batching
+
+Avoid excessive rerenders from:
+- socket updates
+- animation loops
+- camera movement
+- touch events
+
+The app must run smoothly on mobile.
+
+━━━━━━━━━━━━━━━━━━
+TECH STACK
+━━━━━━━━━━━━━━━━━━
+
+Frontend:
+- React
+- PhaserJS
+- TailwindCSS
+- Zustand
+- Framer Motion
+
+Backend:
+- Node.js
+- Express
+- Socket.io
+- BullMQ
+- Redis
+
+Automation:
+- OpenAI / Claude / Gemini
+- Playwright
+- Telegram Bot API
+
+Storage:
+- filesystem persistence
+- PostgreSQL or Supabase
+
+━━━━━━━━━━━━━━━━━━
+FINAL RESULT
+━━━━━━━━━━━━━━━━━━
+
+The final application should feel like:
+
+“A colorful cozy AI startup office where autonomous animated 2D workers operate a real hampers basket business, perform browser automation, generate SEO content, execute workflows, and automatically deliver all backend-generated results directly to Telegram.”
+
+The system must be:
+- realtime
+- immersive
+- alive
+- mobile-friendly
+- automation-driven
+- business-focused
+- OpenClaw-style
+- visually beautiful
+- stable on mobile
+- NOT a fake simulation dashboard
