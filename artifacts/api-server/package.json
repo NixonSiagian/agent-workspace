@@ -6,13 +6,14 @@
   "scripts": {
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
-    "start": "node --enable-source-maps ./dist/index.mjs",
+    "start": "PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/integrations-openai-ai-server": "workspace:*",
+    "cheerio": "^1.2.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2",
     "drizzle-orm": "catalog:",
@@ -21,6 +22,7 @@
     "node-telegram-bot-api": "^0.67.0",
     "pino": "^9",
     "pino-http": "^10",
+    "playwright": "^1.59.1",
     "socket.io": "^4.8.3"
   },
   "devDependencies": {

@@ -22,8 +22,18 @@ export class WorkspaceManager {
     await fs.writeFile(filePath, content, "utf-8");
   }
 
+  async writeFileBinary(filename: string, content: Buffer): Promise<void> {
+    const filePath = path.join(this.dir, filename);
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    await fs.writeFile(filePath, content);
+  }
+
   async readFile(filename: string): Promise<string> {
     return fs.readFile(path.join(this.dir, filename), "utf-8");
+  }
+
+  async readFileBinary(filename: string): Promise<Buffer> {
+    return fs.readFile(path.join(this.dir, filename));
   }
 
   async listFiles(): Promise<Array<{ name: string; size: number }>> {

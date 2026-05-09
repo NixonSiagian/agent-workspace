@@ -12,13 +12,15 @@ import {
   executeDeployment,
   executeSEO,
   executePublisher,
+  executeBrowserTask,
 } from "./executor.js";
+import { requestApproval } from "./approvalSystem.js";
 import type { Server as SocketServer } from "socket.io";
 
 type AgentState =
   | "idle" | "walking" | "researching" | "coding"
   | "debugging" | "deploying" | "sleeping" | "discussing"
-  | "planning" | "fixing" | "publishing" | "seo";
+  | "planning" | "fixing" | "publishing" | "seo" | "browsing";
 type AgentMood = "happy" | "focused" | "tired" | "stressed" | "excited" | "neutral" | "frustrated";
 
 interface LiveAgent {
@@ -58,7 +60,7 @@ const AGENT_CONFIGS = [
   { name: "SAGE",  role: "Researcher", personality: "Methodical, curious, detail-oriented",               color: "#e91e8c", roomId: "research" },
   { name: "GLITCH",role: "Debugger",   personality: "Paranoid perfectionist who finds every bug",         color: "#ff5722", roomId: "debug" },
   { name: "NEXUS", role: "Deployer",   personality: "Risk-aware, systematic, safety-first",               color: "#ffc107", roomId: "deploy" },
-  { name: "VAULT", role: "Architect",  personality: "Big picture thinker, system designer",               color: "#9c27b0", roomId: "command" },
+  { name: "VAULT", role: "Browser",    personality: "Web automation expert, browser navigation specialist", color: "#9c27b0", roomId: "developer" },
   { name: "PRISM", role: "Publisher",  personality: "Creative communicator, loves shipping to the world", color: "#e53935", roomId: "deploy" },
   { name: "ECHO",  role: "SEO",        personality: "Data-driven, keyword obsessed, growth-focused",      color: "#26a69a", roomId: "monitoring" },
 ];
@@ -311,7 +313,7 @@ export async function assignTaskToAgents(taskId: string, title: string, descript
         },
         {
           role: "user",
-          content: `Project: "${title}"\nDetails: "${description}"\n\nBreak into 4-6 subtasks using the best roles. JSON format:\n{"subtasks":[{"title":"...","agentRole":"Researcher|Developer|Debugger|Deployer|SEO|Publisher"}]}\n\nGuidelines:\n- Researcher: web research, requirements gathering\n- Developer: writing code, building features\n- Debugger: testing, fixing bugs, reviewing\n- Deployer: running builds, packaging, git\n- SEO: meta tags, sitemap, content optimization (use for web projects)\n- Publisher: creating publish pages, final packaging, release notes`,
+          content: `Project: "${title}"\nDetails: "${description}"\n\nBreak into 4-6 subtasks using the best roles. JSON format:\n{"subtasks":[{"title":"...","agentRole":"Researcher|Developer|Debugger|Deployer|SEO|Publisher|Browser"}]}\n\nGuidelines:\n- Researcher: web research, requirements gathering, data analysis\n- Developer: writing code, building features, UI development\n- Debugger: testing, fixing bugs, reviewing code\n- Deployer: running builds, packaging, git, infrastructure\n- SEO: meta tags, sitemap, content optimization (use for web projects)\n- Publisher: creating publish pages, final packaging, release notes\n- Browser: autonomous web browsing, price comparison, flight/hotel search, ecommerce automation, form filling, web scraping (use when task involves searching or gathering data from real websites)\n\nIMPORTANT: If the description starts with BROWSER_AUTOMATION, make the FIRST subtask use Browser role and have at least 2 Browser subtasks.`,
         },
       ],
     });
@@ -414,7 +416,8 @@ async function executeSubtasks(
       sub.agentRole === "Deployer" ? "deploying" :
       sub.agentRole === "Researcher" ? "researching" :
       sub.agentRole === "Publisher" ? "publishing" :
-      sub.agentRole === "SEO" ? "seo" : "planning";
+      sub.agentRole === "SEO" ? "seo" :
+      sub.agentRole === "Browser" ? "browsing" : "planning";
 
     agent.state = workState;
     agent.currentTaskId = taskId;
@@ -451,6 +454,16 @@ async function executeSubtasks(
         case "Publisher":
           ({ result, files } = await executePublisher(agent.name, title, sub.title, workspace, onLog));
           break;
+        case "Browser": {
+          const approvalFn = async (summary: string, data: Record<string, any>) => {
+            const { getTelegramBot, getTelegramChatIds } = await import("./telegram.js");
+            const tgBot = getTelegramBot();
+            const tgChatIds = getTelegramChatIds();
+            return requestApproval(tgBot, tgChatIds, taskId, agent.name, summary, data);
+          };
+          ({ result, files } = await executeBrowserTask(agent.name, title, sub.title, workspace, onLog, approvalFn));
+          break;
+        }
         default:
           // Generic planning step
           result = `${agent.name} completed planning for: ${sub.title}`;

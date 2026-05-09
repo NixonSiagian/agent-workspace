@@ -2,12 +2,15 @@ import TelegramBot from "node-telegram-bot-api";
 import { db } from "@workspace/db";
 import { agentsTable, tasksTable } from "@workspace/db";
 import { desc, eq } from "drizzle-orm";
-import { terminalExec } from "./tools.js";
+import { terminalExec, browserFetch } from "./tools.js";
 import { getWorkspaceFiles } from "./workspace.js";
 import { getPreviewUrl } from "./tools.js";
+import { handleApprovalCallback } from "./approvalSystem.js";
 
 let bot: TelegramBot | null = null;
 let chatIds: Set<string> = new Set();
+
+export function getTelegramChatIds(): Set<string> { return chatIds; }
 
 type CreateTaskFn = (title: string, description: string, priority: string) => Promise<{ id: string; title: string }>;
 
@@ -37,6 +40,10 @@ export function initTelegramBot(createTaskFn: CreateTaskFn) {
           "*/publish* [task-id] — Get the live preview URL for a task",
           "*/run* [command] — Execute a terminal command in the colony",
           "",
+          "*🌐 Browser Automation*",
+          "*/browse* [url] — Fetch and extract content from a URL",
+          "*/automate* [task] — Run autonomous browser automation",
+          "",
           "*Status & Monitoring*",
           "*/status* — Colony health & real-time stats",
           "*/agents* — All agents and their current states",
@@ -44,7 +51,7 @@ export function initTelegramBot(createTaskFn: CreateTaskFn) {
           "*/workflow* — Current active pipeline",
           "*/logs* [task-id] — Recent execution logs for a task",
           "",
-          "_Example: /build create a landing page for a SaaS product_",
+          "_Example: /automate search for MacBook Air prices on Amazon_",
         ].join("\n"), { parse_mode: "Markdown" });
 
       // ── /build ────────────────────────────────────────────────────────────
@@ -240,7 +247,7 @@ export function initTelegramBot(createTaskFn: CreateTaskFn) {
           const STATE_EMOJI: Record<string, string> = {
             idle: "😴", walking: "🚶", coding: "💻", researching: "🔬",
             debugging: "🐛", deploying: "🚀", sleeping: "💤", discussing: "💬",
-            planning: "📋", fixing: "🔧", publishing: "📡", seo: "🔎",
+            planning: "📋", fixing: "🔧", publishing: "📡", seo: "🔎", browsing: "🌐",
           };
           const lines = agents.map(a => {
             const emoji = STATE_EMOJI[a.state || "idle"] || "🤖";
@@ -274,8 +281,76 @@ export function initTelegramBot(createTaskFn: CreateTaskFn) {
           await bot!.sendMessage(chatId, `❌ Error: ${err.message}`);
         }
 
+      // ── /browse ───────────────────────────────────────────────────────────
+      } else if (text.startsWith("/browse")) {
+        const url = text.replace(/^\/browse\s*/i, "").trim();
+        if (!url || !url.startsWith("http")) {
+          await bot!.sendMessage(chatId, "⚠️ Usage: `/browse https://example.com`", { parse_mode: "Markdown" });
+          return;
+        }
+        await bot!.sendMessage(chatId, `🌐 Fetching *${url}*...`, { parse_mode: "Markdown" });
+        try {
+          const result = await browserFetch(url);
+          const preview = [
+            `📄 *${result.title || "No title"}*`,
+            `🔗 ${url}`,
+            ``,
+            result.text ? "```\n" + result.text.slice(0, 1800) + "\n```" : "_No text content extracted._",
+          ].join("\n");
+          await bot!.sendMessage(chatId, preview, { parse_mode: "Markdown" });
+        } catch (err: any) {
+          await bot!.sendMessage(chatId, `❌ Failed to fetch: ${err.message}`);
+        }
+
+      // ── /automate ─────────────────────────────────────────────────────────
+      } else if (text.startsWith("/automate")) {
+        const taskDesc = text.replace(/^\/automate\s*/i, "").trim();
+        if (!taskDesc) {
+          await bot!.sendMessage(chatId, [
+            "⚠️ Usage: `/automate [task description]`",
+            "",
+            "Examples:",
+            "• `/automate search for iPhone 15 Pro prices on Amazon`",
+            "• `/automate find cheapest flights Jakarta to Bali`",
+            "• `/automate research top 5 SaaS tools for project management`",
+            "• `/automate book hotel in Bali for 2 nights in December`",
+          ].join("\n"), { parse_mode: "Markdown" });
+          return;
+        }
+        await bot!.sendMessage(chatId, [
+          `🤖 *Browser Automation Task Created*`,
+          ``,
+          `🌐 VAULT will execute this browser automation:`,
+          `*"${taskDesc.slice(0, 80)}"*`,
+          ``,
+          `📋 Agents are planning the automation steps...`,
+          `⚠️ You will receive an approval request before any form submission.`,
+        ].join("\n"), { parse_mode: "Markdown" });
+        try {
+          const task = await createTaskFn(
+            taskDesc.length > 60 ? taskDesc.slice(0, 60) + "…" : taskDesc,
+            `BROWSER_AUTOMATION: ${taskDesc}`,
+            "high"
+          );
+          await bot!.sendMessage(chatId, [
+            `✅ *Task Created: ${task.id.slice(0, 8)}*`,
+            `Use /logs \`${task.id.slice(0, 8)}\` to watch browser automation in real-time.`,
+          ].join("\n"), { parse_mode: "Markdown" });
+        } catch (err: any) {
+          await bot!.sendMessage(chatId, `❌ Failed: ${err.message}`);
+        }
+
       } else if (text.startsWith("/")) {
         await bot!.sendMessage(chatId, "❓ Unknown command. Use /help for the list.");
+      }
+    });
+
+    // ── Approval callback queries ────────────────────────────────────────────
+    bot.on("callback_query", (callbackQuery) => {
+      if (!callbackQuery.data) return;
+      const handled = handleApprovalCallback(bot!, callbackQuery);
+      if (!handled) {
+        bot!.answerCallbackQuery(callbackQuery.id, { text: "⚠️ Unknown action." }).catch(() => {});
       }
     });
 

@@ -43,6 +43,7 @@ export function getRoomForRole(role: string): string {
     Debugger: "debug",
     Deployer: "deploy",
     Architect: "command",
+    Browser: "developer",
     Publisher: "deploy",
     SEO: "monitoring",
   };

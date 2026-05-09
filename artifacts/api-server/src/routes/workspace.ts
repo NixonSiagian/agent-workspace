@@ -65,13 +65,31 @@ router.use("/workspace/:taskId/preview", async (req, res) => {
     svg: "image/svg+xml",
   };
 
+  const BINARY_TYPES: Record<string, string> = {
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    gif: "image/gif",
+    webp: "image/webp",
+    ico: "image/x-icon",
+    pdf: "application/pdf",
+  };
+
   try {
-    const content = await fs.readFile(fullPath, "utf-8");
     const ext = path.extname(subPath).slice(1).toLowerCase();
-    res.setHeader("Content-Type", MIME[ext] || "text/plain; charset=utf-8");
-    res.setHeader("X-Frame-Options", "SAMEORIGIN");
-    res.setHeader("Cache-Control", "no-cache, no-store");
-    res.send(content);
+    if (BINARY_TYPES[ext]) {
+      // Binary file — read as Buffer
+      const content = await fs.readFile(fullPath);
+      res.setHeader("Content-Type", BINARY_TYPES[ext]);
+      res.setHeader("Cache-Control", "no-cache, no-store");
+      res.send(content);
+    } else {
+      const content = await fs.readFile(fullPath, "utf-8");
+      res.setHeader("Content-Type", MIME[ext] || "text/plain; charset=utf-8");
+      res.setHeader("X-Frame-Options", "SAMEORIGIN");
+      res.setHeader("Cache-Control", "no-cache, no-store");
+      res.send(content);
+    }
   } catch {
     // No file found — look for any HTML or show directory listing
     try {

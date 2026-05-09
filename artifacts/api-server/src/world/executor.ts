@@ -1,6 +1,7 @@
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { WorkspaceManager } from "./workspace.js";
 import { browserFetch, webSearch, terminalExec, fsWriteLog, fsReadLog, getPreviewUrl } from "./tools.js";
+import { BrowserSession } from "./browserAgent.js";
 
 const MODEL = "gpt-4o-mini";
 
@@ -666,4 +667,278 @@ Generate publish content. Respond with JSON:
     result: `Published! ${parsed.headline} — ${parsed.tagline}. Preview: ${publishUrl}`,
     files: ["publish.html", "publish-manifest.json"],
   };
+}
+
+// ─── BROWSER AUTOMATION AGENT ─────────────────────────────────────────────────
+
+export async function executeBrowserTask(
+  agentName: string,
+  mainTask: string,
+  subtaskTitle: string,
+  workspace: WorkspaceManager,
+  onLog: (line: string) => void,
+  requestApproval: (summary: string, data: Record<string, any>) => Promise<boolean>
+): Promise<{ result: string; files: string[] }> {
+  onLog(`${agentName}: 🌐 Planning browser automation for "${mainTask}"...`);
+
+  // AI generates the automation plan
+  const planCompletion = await openai.chat.completions.create({
+    model: MODEL,
+    max_completion_tokens: 2500,
+    messages: [
+      {
+        role: "system",
+        content: `You are ${agentName}, an autonomous Browser Automation Agent. Generate a realistic, step-by-step browser automation plan.
+SECURITY RULES — You MUST follow these:
+- NEVER generate steps that auto-transfer money, bypass OTP, or access banking APIs
+- For any cart/form submission, always include an "approval" step first
+- For research tasks, no approval needed
+Respond ONLY with valid JSON.`,
+      },
+      {
+        role: "user",
+        content: `Main task: "${mainTask}"
+Browser subtask: "${subtaskTitle}"
+
+Generate a realistic browser automation plan. Respond with JSON:
+{
+  "startUrl": "https://example.com",
+  "taskType": "research|shopping|booking|form|comparison",
+  "steps": [
+    { "type": "navigate", "url": "https://...", "description": "Go to search page" },
+    { "type": "type", "selector": "input[name='q']", "text": "search term", "description": "Search for item" },
+    { "type": "click", "selector": "button[type='submit']", "description": "Click search" },
+    { "type": "scroll", "direction": "down", "pixels": 400, "description": "Scroll to results" },
+    { "type": "extract", "selector": ".results", "description": "Extract search results" },
+    { "type": "screenshot", "label": "search results" },
+    { "type": "approval", "summary": "Found items ready to add to cart. Confirm?", "data": { "item": "...", "price": "$..." }, "description": "Confirm before adding to cart" }
+  ],
+  "summary": "What this automation does",
+  "expectedOutput": "What data/results will be found"
+}
+
+Real URLs to use for common tasks:
+- Shopping: https://www.amazon.com or https://shopee.co.id
+- Flights: https://www.google.com/travel/flights
+- Hotels: https://www.booking.com
+- Research: https://www.google.com or Wikipedia
+- Food delivery: use mock/simulation for GoFood/GrabFood (login required)`,
+      },
+    ],
+  });
+
+  const planRaw = planCompletion.choices[0]?.message?.content || "{}";
+  const plan = parseJson(planRaw, {
+    startUrl: "https://www.google.com",
+    taskType: "research",
+    steps: [
+      { type: "navigate", url: "https://www.google.com", description: "Open browser" },
+      { type: "screenshot", label: "start" },
+    ],
+    summary: "Browser automation task",
+    expectedOutput: "Task completed",
+  });
+
+  onLog(`${agentName}: 📋 Plan: ${plan.steps?.length || 0} steps — ${plan.summary || "automation"}`);
+
+  // Execute the automation plan
+  const session = new BrowserSession(workspace, onLog);
+  const createdFiles: string[] = [];
+  let approved = true;
+  let stepResults: Array<{ step: string; result: string; screenshot?: string }> = [];
+  let allExtracted = "";
+
+  try {
+    const launched = await session.launch();
+    onLog(`${agentName}: Browser mode: ${session.isUsingPlaywright() ? "🌐 Real Chromium (Playwright)" : "📡 HTTP fetch mode"}`);
+
+    for (const step of plan.steps || []) {
+      try {
+        switch (step.type) {
+          case "navigate": {
+            const title = await session.open(step.url || plan.startUrl);
+            stepResults.push({ step: step.description || `Navigate to ${step.url}`, result: `Loaded: "${title}"` });
+            break;
+          }
+          case "click": {
+            await session.click(step.selector || step.description || "", step.description);
+            stepResults.push({ step: step.description || `Click ${step.selector}`, result: "Clicked" });
+            break;
+          }
+          case "type": {
+            await session.type(step.selector || "input", step.text || "", step.mask);
+            stepResults.push({ step: step.description || `Type "${step.text}"`, result: `Input: "${step.text?.slice(0, 40)}"` });
+            break;
+          }
+          case "scroll": {
+            await session.scroll(step.direction || "down", step.pixels || 400);
+            stepResults.push({ step: step.description || "Scroll page", result: `Scrolled ${step.direction || "down"}` });
+            break;
+          }
+          case "extract": {
+            const content = await session.extract(step.selector);
+            allExtracted += `\n[${step.description || "Extract"}]: ${content.slice(0, 500)}`;
+            stepResults.push({ step: step.description || "Extract content", result: `${content.length} chars extracted` });
+            break;
+          }
+          case "screenshot": {
+            const file = await session.screenshot(step.label || "page");
+            if (file) { createdFiles.push(file); stepResults.push({ step: step.description || "Screenshot", result: `Saved: ${file}`, screenshot: file }); }
+            break;
+          }
+          case "select": {
+            await session.select(step.selector || "select", step.value || "");
+            stepResults.push({ step: step.description || "Select option", result: `Selected: ${step.value}` });
+            break;
+          }
+          case "wait": {
+            await new Promise(r => setTimeout(r, (step.pixels || 2) * 1000));
+            stepResults.push({ step: step.description || "Wait", result: "Waited" });
+            break;
+          }
+          case "approval": {
+            onLog(`${agentName}: ⚠️ Approval required: ${step.summary || "Confirm action"}`);
+            approved = await requestApproval(
+              step.summary || "Browser automation wants to submit a form. Approve?",
+              step.data || {}
+            );
+            if (!approved) {
+              onLog(`${agentName}: ❌ Action cancelled by user.`);
+              stepResults.push({ step: "Approval checkpoint", result: "❌ Cancelled by user" });
+            } else {
+              onLog(`${agentName}: ✅ User approved. Continuing...`);
+              stepResults.push({ step: "Approval checkpoint", result: "✅ Approved by user" });
+            }
+            if (!approved) {
+              // Stop execution after rejection
+              break;
+            }
+            break;
+          }
+        }
+      } catch (stepErr: any) {
+        onLog(`${agentName}: ⚠️ Step failed: ${stepErr.message?.slice(0, 80)}`);
+        stepResults.push({ step: step.description || step.type, result: `Error: ${stepErr.message?.slice(0, 60)}` });
+      }
+
+      if (!approved) break;
+      // Small delay between steps
+      await new Promise(r => setTimeout(r, 800));
+    }
+  } finally {
+    await session.close();
+  }
+
+  // AI generates analysis of extracted content
+  let aiAnalysis = "";
+  if (allExtracted.length > 50) {
+    onLog(`${agentName}: 🧠 Analyzing extracted data...`);
+    const analysis = await openai.chat.completions.create({
+      model: MODEL,
+      max_completion_tokens: 600,
+      messages: [{
+        role: "user",
+        content: `Task: "${mainTask}"\n\nExtracted web content:\n${allExtracted.slice(0, 2000)}\n\nSummarize the key findings in 3-5 bullet points. Be specific with prices, dates, availability, names.`,
+      }],
+    });
+    aiAnalysis = analysis.choices[0]?.message?.content?.trim() || "";
+    if (aiAnalysis) onLog(`${agentName}: Analysis: ${aiAnalysis.slice(0, 120)}...`);
+  }
+
+  // Generate automation report HTML
+  const reportHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Browser Automation Report — ${mainTask}</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;padding:32px 24px}
+  .header{background:linear-gradient(135deg,#161b22,#0d1117);border:1px solid #30363d;border-radius:12px;padding:24px;margin-bottom:24px}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:#1f6feb22;border:1px solid #1f6feb;color:#58a6ff;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;margin-bottom:12px;text-transform:uppercase;letter-spacing:.08em}
+  h1{font-size:24px;font-weight:800;margin-bottom:6px;color:#e6edf3}
+  .meta{color:#8b949e;font-size:13px;margin-bottom:0}
+  .section{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:20px;margin-bottom:16px}
+  h2{font-size:14px;font-weight:700;color:#58a6ff;margin-bottom:14px;text-transform:uppercase;letter-spacing:.06em}
+  .step{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #21262d}
+  .step:last-child{border-bottom:none}
+  .step-num{width:24px;height:24px;background:#21262d;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#8b949e;flex-shrink:0}
+  .step-name{flex:1;font-size:13px;color:#c9d1d9}
+  .step-result{font-size:12px;color:#8b949e;font-family:monospace}
+  .result-ok{color:#3fb950}
+  .result-err{color:#f85149}
+  .analysis{white-space:pre-wrap;line-height:1.7;font-size:13px;color:#c9d1d9}
+  .screenshots{display:grid;gap:8px}
+  .screenshot-item{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:12px;font-family:monospace;font-size:11px;color:#58a6ff}
+  .status{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:700}
+  .status.ok{background:#238636;color:#fff}
+  .status.cancelled{background:#da3633;color:#fff}
+  footer{text-align:center;padding:24px;color:#484f58;font-size:11px}
+  footer a{color:#58a6ff;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="badge">🌐 Browser Automation Report</div>
+  <h1>${mainTask}</h1>
+  <p class="meta">${agentName} · ${new Date().toLocaleString()} · ${plan.taskType || "automation"} task · ${stepResults.length} steps executed</p>
+  <div style="margin-top:12px">
+    <span class="status ${approved ? "ok" : "cancelled"}">${approved ? "✅ Completed" : "❌ Cancelled by user"}</span>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Task Summary</h2>
+  <p style="font-size:13px;color:#c9d1d9;line-height:1.6">${plan.summary || mainTask}</p>
+  ${plan.expectedOutput ? `<p style="font-size:12px;color:#8b949e;margin-top:8px">Expected: ${plan.expectedOutput}</p>` : ""}
+</div>
+
+${aiAnalysis ? `<div class="section">
+  <h2>🧠 AI Analysis of Results</h2>
+  <div class="analysis">${aiAnalysis}</div>
+</div>` : ""}
+
+<div class="section">
+  <h2>Execution Steps (${stepResults.length}/${plan.steps?.length || 0})</h2>
+  ${stepResults.map((s, i) => `
+  <div class="step">
+    <div class="step-num">${i + 1}</div>
+    <div style="flex:1">
+      <div class="step-name">${s.step}</div>
+      <div class="step-result ${s.result.includes("❌") || s.result.includes("Error") ? "result-err" : "result-ok"}">${s.result}</div>
+    </div>
+  </div>`).join("")}
+</div>
+
+${session.screenshots.length > 0 ? `<div class="section">
+  <h2>📸 Screenshots (${session.screenshots.length})</h2>
+  <div class="screenshots">
+    ${session.screenshots.map(s => `<div class="screenshot-item">📸 ${s}</div>`).join("")}
+  </div>
+</div>` : ""}
+
+${session.extractedData.length > 0 ? `<div class="section">
+  <h2>🔎 Extracted Data</h2>
+  ${session.extractedData.map(d => `<div style="margin-bottom:12px">
+    <div style="font-size:11px;color:#58a6ff;font-weight:700;margin-bottom:4px;text-transform:uppercase">${d.label}</div>
+    <div style="font-size:12px;color:#8b949e;font-family:monospace;background:#0d1117;padding:10px;border-radius:6px;white-space:pre-wrap;word-break:break-word">${d.content.slice(0, 500)}</div>
+  </div>`).join("")}
+</div>` : ""}
+
+<footer>Generated by <a href="#">${agentName}</a> — AI Colony OS Browser Agent · ${new Date().toISOString()}</footer>
+</body></html>`;
+
+  await workspace.writeFile("browser-report.html", reportHtml);
+  fsWriteLog("browser-report.html", reportHtml.length, onLog);
+  createdFiles.push("browser-report.html");
+
+  const taskId = workspace.dir.split("/").pop() || "task";
+  const reportUrl = getPreviewUrl(taskId, "browser-report.html");
+  onLog(`${agentName}: 📊 Automation report: ${reportUrl}`);
+
+  const resultSummary = approved
+    ? `Browser automation complete. ${stepResults.length} steps executed. ${session.screenshots.length} screenshots. ${aiAnalysis ? "Key findings: " + aiAnalysis.slice(0, 100) + "…" : ""} Report: ${reportUrl}`
+    : `Automation cancelled at user checkpoint. ${stepResults.filter(s => !s.result.includes("❌")).length} steps completed before cancellation.`;
+
+  return { result: resultSummary, files: createdFiles };
 }

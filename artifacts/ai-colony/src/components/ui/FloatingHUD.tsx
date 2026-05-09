@@ -42,6 +42,22 @@ const STATUS_COLORS: Record<string, string> = {
   failed:      '#ef4444',
 };
 
+const AGENT_STATE_COLORS: Record<string, string> = {
+  idle:       '#9ca3af',
+  walking:    '#60a5fa',
+  coding:     '#4ade80',
+  researching:'#f472b6',
+  debugging:  '#fb923c',
+  deploying:  '#facc15',
+  sleeping:   '#6366f1',
+  discussing: '#a78bfa',
+  planning:   '#38bdf8',
+  fixing:     '#fb7185',
+  publishing: '#f43f5e',
+  seo:        '#2dd4bf',
+  browsing:   '#818cf8',
+};
+
 const EVENT_COLORS: Record<string, string> = {
   info:    '#3b82f6',
   warning: '#f59e0b',
@@ -51,7 +67,7 @@ const EVENT_COLORS: Record<string, string> = {
 
 const FILE_ICONS: Record<string, string> = {
   html: '🌐', css: '🎨', js: '⚡', ts: '🔷', json: '📋',
-  md: '📝', txt: '📄', py: '🐍', sh: '💻', default: '📁',
+  md: '📝', txt: '📄', py: '🐍', sh: '💻', png: '📸', jpg: '🖼️', default: '📁',
 };
 
 function fileIcon(name: string): string {
@@ -583,9 +599,16 @@ export function FloatingHUD() {
             {selectedAgent?.role && <div style={{ color: '#7a5230', fontSize: 10 }}>{selectedAgent.role.toUpperCase()}</div>}
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ color: '#9b7a58', minWidth: 40 }}>State</span>
-              <span style={{ background: '#f2e8d4', borderRadius: 4, padding: '1px 6px', fontSize: 10, fontWeight: 600, textTransform: 'capitalize' }}>
-                {selectedAgent?.state || agents.find(a => a.id === selectedAgentId)?.state || 'idle'}
-              </span>
+              {(() => {
+                const state = selectedAgent?.state || agents.find(a => a.id === selectedAgentId)?.state || 'idle';
+                const stateColor = AGENT_STATE_COLORS[state] || '#9ca3af';
+                const stateEmoji: Record<string,string> = { idle:'😴', walking:'🚶', coding:'💻', researching:'🔬', debugging:'🐛', deploying:'🚀', sleeping:'💤', discussing:'💬', planning:'📋', fixing:'🔧', publishing:'📡', seo:'🔎', browsing:'🌐' };
+                return (
+                  <span style={{ background: `${stateColor}22`, borderRadius: 4, padding: '1px 8px', fontSize: 10, fontWeight: 700, textTransform: 'capitalize', color: stateColor, border: `1px solid ${stateColor}44` }}>
+                    {stateEmoji[state] || '🤖'} {state}
+                  </span>
+                );
+              })()}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
