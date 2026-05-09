@@ -1,0 +1,307 @@
+Itu error React classic:
+
+Maximum update depth exceeded
+
+Artinya:
+
+component lu infinite rerender loop
+
+Biasanya karena:
+
+* setState() dipanggil terus
+* useEffect salah dependency
+* socket update loop
+* realtime logs update tiap render
+* world state mutate terus
+
+Dan dari project lu, kemungkinan BESAR karena:
+
+socket/io realtime colony updates
+
+atau:
+
+setAgents()
+setLogs()
+setWorld()
+
+dipanggil di render/effect tanpa guard.
+
+⸻
+
+Yang PALING Sering Jadi Penyebab
+
+Contoh SALAH:
+
+useEffect(() => {
+  setAgents(generateAgents())
+})
+
+Karena:
+
+* render
+* setAgents
+* rerender
+* setAgents lagi
+* infinite
+
+⸻
+
+Atau
+
+useEffect(() => {
+  socket.on("update", data => {
+     setLogs(data)
+  })
+}, [logs])
+
+Ini juga loop.
+
+Karena:
+
+* logs berubah
+* effect rerun
+* socket listener nambah
+* spam rerender
+
+⸻
+
+FIX CEPAT
+
+Cari semua:
+
+useEffect
+
+Terus cek dependency array.
+
+⸻
+
+Contoh Bener
+
+useEffect(() => {
+  socket.on("update", data => {
+    setLogs(data)
+  })
+  return () => socket.off("update")
+}, [])
+
+IMPORTANT:
+
+dependency harus []
+
+BUKAN:
+
+}, [logs])
+
+⸻
+
+Kemungkinan Kedua
+
+Lu mungkin bikin:
+
+setState({
+   ...state
+})
+
+di render loop.
+
+⸻
+
+Khusus Project Colony Lu
+
+Biasanya error muncul dari:
+
+1. Realtime logs
+
+setLogs([...logs, newLog])
+
+di socket spam.
+
+⸻
+
+FIX
+
+Pakai functional update:
+
+setLogs(prev => [...prev, newLog])
+
+⸻
+
+2. Agent movement loop
+
+Kalau ada:
+
+useEffect(() => {
+   moveAgents()
+   setAgents(updated)
+})
+
+tanpa throttle.
+
+⸻
+
+FIX
+
+Pakai:
+
+setInterval
+requestAnimationFrame
+
+⸻
+
+3. Zustand Store Loop
+
+Kalau pake Zustand:
+
+SALAH:
+
+const agents = useStore(state => ({
+   agents: state.agents
+}))
+
+object baru tiap render.
+
+⸻
+
+FIX
+
+const agents = useStore(state => state.agents)
+
+⸻
+
+4. Socket Listener Duplicate
+
+PALING sering di colony system.
+
+SALAH:
+
+socket.on("world_update", ...)
+
+dipanggil berkali-kali.
+
+⸻
+
+FIX
+
+useEffect(() => {
+  const handler = data => setWorld(data)
+  socket.on("world_update", handler)
+  return () => {
+    socket.off("world_update", handler)
+  }
+}, [])
+
+⸻
+
+Kenapa Setelah Browser Automation?
+
+Karena kemungkinan:
+
+automation event spam
+
+Task:
+
+* update logs
+* update agents
+* update world
+* update tasks
+
+semua realtime.
+
+Dan frontend ga kuat handle update pattern nya.
+
+⸻
+
+QUICK TEMP FIX
+
+Di:
+
+tambahkan:
+
+server: {
+  hmr: {
+    overlay: false
+  }
+}
+
+Biar popup ilang.
+
+TAPI:
+
+ini cuma nyembunyiin error
+
+bukan fix.
+
+⸻
+
+Prompt Fix Buat Replit AI
+
+Fix React infinite render loop issues in the AI Colony OS.
+Current error:
+“Maximum update depth exceeded”
+━━━━━━━━━━━━━━━━━━
+PROBLEM
+━━━━━━━━━━━━━━━━━━
+The frontend is entering infinite rerender loops caused by:
+- repeated setState calls
+- incorrect useEffect dependencies
+- duplicated socket listeners
+- realtime world update spam
+- recursive state updates
+━━━━━━━━━━━━━━━━━━
+REQUIRED FIXES
+━━━━━━━━━━━━━━━━━━
+1. Audit ALL useEffect hooks
+Ensure:
+- no recursive state updates
+- proper dependency arrays
+- no unnecessary rerenders
+━━━━━━━━━━━━━━━━━━
+2. Fix Socket.io listeners
+Requirements:
+- listeners registered only once
+- proper cleanup using socket.off()
+- prevent duplicate subscriptions
+━━━━━━━━━━━━━━━━━━
+3. Fix realtime logs updates
+Replace:
+setLogs([...logs, newLog])
+With:
+setLogs(prev => [...prev, newLog])
+━━━━━━━━━━━━━━━━━━
+4. Optimize realtime world updates
+Implement:
+- throttling
+- batching
+- requestAnimationFrame
+- update intervals
+Avoid updating React state every frame.
+━━━━━━━━━━━━━━━━━━
+5. Prevent Zustand rerender loops
+Avoid returning new objects in selectors.
+Use:
+state => state.agents
+NOT:
+state => ({ agents: state.agents })
+━━━━━━━━━━━━━━━━━━
+6. Optimize agent movement system
+Move animation updates outside React render cycle.
+Use:
+- Phaser internal state
+- refs
+- animation loop
+NOT continuous React state updates.
+━━━━━━━━━━━━━━━━━━
+7. Stabilize mobile rendering
+Prevent excessive rerenders from:
+- touch events
+- camera movement
+- socket updates
+- animation updates
+━━━━━━━━━━━━━━━━━━
+FINAL RESULT
+━━━━━━━━━━━━━━━━━━
+The AI Colony OS should:
+- run smoothly on mobile
+- handle realtime updates safely
+- avoid infinite rerender loops
+- support browser automation without crashing
