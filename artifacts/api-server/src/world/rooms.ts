@@ -46,6 +46,10 @@ export function getRoomForRole(role: string): string {
     Browser: "developer",
     Publisher: "deploy",
     SEO: "monitoring",
+    "Social Media": "meeting",
+    Designer: "memory",
+    Content: "research",
+    Marketing: "meeting",
   };
   return roleRoomMap[role] || "command";
 }

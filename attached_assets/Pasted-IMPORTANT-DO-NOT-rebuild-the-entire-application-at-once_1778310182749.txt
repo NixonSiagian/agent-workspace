@@ -1,0 +1,223 @@
+IMPORTANT:
+DO NOT rebuild the entire application at once.
+
+The current AI Colony OS already has:
+- Telegram integration
+- AI agents
+- realtime logs
+- 2D world
+- automation concepts
+
+Your job is to UPGRADE and STABILIZE the system incrementally.
+
+━━━━━━━━━━━━━━━━━━
+PRIMARY OBJECTIVE
+━━━━━━━━━━━━━━━━━━
+
+Turn the project into a STABLE autonomous AI business operating system for a hampers basket company.
+
+The system must:
+- work reliably on mobile
+- avoid React crashes
+- avoid fake simulations
+- support real workflows
+- support Telegram delivery
+- support browser automation safely
+
+━━━━━━━━━━━━━━━━━━
+CRITICAL RULES
+━━━━━━━━━━━━━━━━━━
+
+1. DO NOT fake execution.
+2. DO NOT claim deployments succeeded unless real.
+3. DO NOT generate placeholder logs pretending work happened.
+4. DO NOT rebuild unrelated systems.
+5. DO NOT create massive unnecessary UI overlays.
+6. PRIORITIZE stability over visual complexity.
+
+━━━━━━━━━━━━━━━━━━
+IMPLEMENTATION ORDER
+━━━━━━━━━━━━━━━━━━
+
+Follow these phases EXACTLY in order.
+
+━━━━━━━━━━━━━━━━━━
+PHASE 1 — STABILITY FIXES
+━━━━━━━━━━━━━━━━━━
+
+FIRST:
+Fix all React infinite rerender issues.
+
+Current error:
+“Maximum update depth exceeded”
+
+Tasks:
+- audit all useEffect hooks
+- remove recursive state updates
+- fix duplicated socket listeners
+- cleanup socket subscriptions
+- throttle realtime updates
+- optimize Zustand selectors
+- move animation loops outside React state
+
+IMPORTANT:
+The app must run smoothly on mobile without crashing.
+
+DO NOT continue to later phases until stability is fixed.
+
+━━━━━━━━━━━━━━━━━━
+PHASE 2 — REAL EXECUTION
+━━━━━━━━━━━━━━━━━━
+
+Replace fake simulation logic with REAL backend execution.
+
+Agents must:
+- create real files
+- save real outputs
+- execute real workflows
+- generate real logs
+
+Use:
+- filesystem persistence
+- backend worker queues
+
+Example:
+Instead of:
+“Created index.html”
+
+Actually create:
+./workspace/projects/index.html
+
+━━━━━━━━━━━━━━━━━━
+PHASE 3 — TELEGRAM DELIVERY
+━━━━━━━━━━━━━━━━━━
+
+Telegram is the PRIMARY user interface.
+
+The user hosts on Replit and uses mobile.
+
+After workflow completion:
+- collect generated files
+- zip workspace outputs
+- send files to Telegram automatically
+
+Support:
+- HTML
+- TXT
+- JSON
+- images
+- ZIP archives
+
+Use:
+- bot.sendDocument()
+- bot.sendPhoto()
+- bot.sendMessage()
+
+━━━━━━━━━━━━━━━━━━
+PHASE 4 — BUSINESS AUTOMATION
+━━━━━━━━━━━━━━━━━━
+
+Focus ONLY on hampers basket business workflows.
+
+Implement:
+- SEO article generation
+- Instagram caption workflows
+- TikTok hook generation
+- hashtag generation
+- trend research
+- competitor analysis
+
+DO NOT prioritize random gimmicks.
+
+━━━━━━━━━━━━━━━━━━
+PHASE 5 — BROWSER AUTOMATION
+━━━━━━━━━━━━━━━━━━
+
+Integrate Playwright safely.
+
+Use browser automation ONLY for:
+- research
+- publishing
+- marketplace assistance
+- form automation
+
+Before purchases:
+- require Telegram approval
+
+DO NOT:
+- bypass OTP
+- auto-pay
+- auto-transfer money
+
+━━━━━━━━━━━━━━━━━━
+PHASE 6 — UI IMPROVEMENTS
+━━━━━━━━━━━━━━━━━━
+
+AFTER stability is complete:
+
+Upgrade visuals into a cozy colorful office simulation.
+
+Style:
+- warm
+- cozy
+- startup office
+- creative workspace
+
+Inspirations:
+- Gather Town
+- Stardew Valley office
+- cozy coworking spaces
+
+Avoid:
+- cyberpunk
+- hacker terminal UI
+- giant neon borders
+
+━━━━━━━━━━━━━━━━━━
+2D WORLD RULES
+━━━━━━━━━━━━━━━━━━
+
+The map must remain visible.
+
+Use:
+- floating UI
+- compact overlays
+- speech bubbles
+- lightweight animations
+
+Optimize for mobile performance.
+
+━━━━━━━━━━━━━━━━━━
+AI AGENTS
+━━━━━━━━━━━━━━━━━━
+
+Agents:
+- ARIA → Manager
+- SAGE → Research
+- ECHO → Copywriter
+- NOVA → Social Media
+- PIXEL → Designer
+- BOLT → Developer
+- GLITCH → SEO/Debugger
+- NEXUS → Publisher
+- VAULT → Browser Automation
+
+Agents must:
+- have roles
+- have memory
+- continue tasks over time
+- reflect REAL backend activity
+
+━━━━━━━━━━━━━━━━━━
+FINAL GOAL
+━━━━━━━━━━━━━━━━━━
+
+Build a STABLE realtime AI business operating system where animated AI workers automate marketing and content workflows for a hampers basket business and deliver all generated outputs directly to Telegram.
+
+The application must:
+- run smoothly
+- work on mobile
+- avoid fake simulation
+- avoid React crashes
+- support real execution
+- feel alive and immersive

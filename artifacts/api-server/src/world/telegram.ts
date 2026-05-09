@@ -3,9 +3,11 @@ import { db } from "@workspace/db";
 import { agentsTable, tasksTable } from "@workspace/db";
 import { desc, eq } from "drizzle-orm";
 import { terminalExec, browserFetch } from "./tools.js";
-import { getWorkspaceFiles } from "./workspace.js";
+import { getWorkspaceFiles, WorkspaceManager } from "./workspace.js";
 import { getPreviewUrl } from "./tools.js";
 import { handleApprovalCallback } from "./approvalSystem.js";
+import fs from "fs/promises";
+import path from "path";
 
 let bot: TelegramBot | null = null;
 let chatIds: Set<string> = new Set();
@@ -13,6 +15,81 @@ let chatIds: Set<string> = new Set();
 export function getTelegramChatIds(): Set<string> { return chatIds; }
 
 type CreateTaskFn = (title: string, description: string, priority: string) => Promise<{ id: string; title: string }>;
+
+// ─── ZIP + File Delivery ─────────────────────────────────────────────────────
+
+async function sendWorkspaceFiles(chatId: string, taskId: string, taskTitle: string): Promise<void> {
+  if (!bot) return;
+  const ws = new WorkspaceManager(taskId);
+  const files = await ws.listFiles().catch(() => [] as Array<{ name: string; size: number }>);
+  if (files.length === 0) {
+    await bot.sendMessage(chatId, "📭 No files generated yet for this task.");
+    return;
+  }
+
+  // Send a text summary first
+  const textFiles = files.filter(f => /\.(md|txt|html|json|xml|csv)$/i.test(f.name));
+  const contentFiles = files.filter(f => /\.(md|txt)$/i.test(f.name));
+
+  // Send important text files directly as messages (up to 3)
+  for (const f of contentFiles.slice(0, 3)) {
+    try {
+      const content = await ws.readFile(f.name);
+      if (content.length < 3800) {
+        await bot.sendMessage(chatId, [
+          `📄 *${f.name}*`,
+          "",
+          "```",
+          content.slice(0, 3500),
+          "```",
+        ].join("\n"), { parse_mode: "Markdown" });
+        await new Promise(r => setTimeout(r, 400));
+      }
+    } catch {}
+  }
+
+  // Try to zip everything and send
+  try {
+    const zipPath = `/tmp/colony-output-${taskId.slice(0, 8)}.zip`;
+    const { exitCode } = await terminalExec(
+      `cd /tmp/ai-colony-workspace && zip -r ${zipPath} ${taskId}/ 2>&1`,
+      "/tmp",
+      undefined,
+      30000
+    );
+
+    if (exitCode === 0) {
+      await bot.sendDocument(chatId, zipPath, {}, {
+        filename: `${taskTitle.slice(0, 30).replace(/[^a-zA-Z0-9-_]/g, "-")}-output.zip`,
+        contentType: "application/zip",
+      });
+      await bot.sendMessage(chatId, [
+        `✅ *${files.length} files delivered!*`,
+        ``,
+        ...files.map(f => `• \`${f.name}\` (${(f.size / 1024).toFixed(1)} KB)`).slice(0, 12),
+        files.length > 12 ? `…and ${files.length - 12} more` : "",
+      ].filter(Boolean).join("\n"), { parse_mode: "Markdown" });
+
+      // Cleanup zip
+      fs.unlink(zipPath).catch(() => {});
+    } else {
+      // Fallback: send files individually (HTML + key text files)
+      for (const f of textFiles.slice(0, 5)) {
+        try {
+          const content = await ws.readFile(f.name);
+          const buf = Buffer.from(content, "utf-8");
+          await bot.sendDocument(chatId, buf, {}, {
+            filename: f.name,
+            contentType: "text/plain",
+          });
+          await new Promise(r => setTimeout(r, 300));
+        } catch {}
+      }
+    }
+  } catch (err: any) {
+    await bot.sendMessage(chatId, `⚠️ Could not zip files: ${err.message}. Files are available via the preview URL.`);
+  }
+}
 
 export function initTelegramBot(createTaskFn: CreateTaskFn) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -340,8 +417,230 @@ export function initTelegramBot(createTaskFn: CreateTaskFn) {
           await bot!.sendMessage(chatId, `❌ Failed: ${err.message}`);
         }
 
+      // ── /hampers ──────────────────────────────────────────────────────────
+      } else if (text.startsWith("/hampers")) {
+        await bot!.sendMessage(chatId, [
+          "🧺 *AI Colony — Hampers Business Suite*",
+          "",
+          "*Social Media (NOVA)*",
+          "*/caption* [product] — 4 Instagram caption variations",
+          "*/tiktok* [product] — 3 TikTok hook + video concepts",
+          "*/hashtags* [topic] — Full hashtag strategy (5 sets)",
+          "",
+          "*Content & SEO (ECHO)*",
+          "*/article* [topic] — SEO article + meta tags",
+          "",
+          "*Research (SAGE)*",
+          "*/competitor* [brand/niche] — Competitor analysis report",
+          "*/trends* [topic] — Market trends & opportunities",
+          "",
+          "*Design (PIXEL)*",
+          "*/brand* [concept] — Brand palette + visual guidelines",
+          "",
+          "*File Delivery*",
+          "*/files* [task-id] — Download workspace output as ZIP",
+          "",
+          "_Example: /caption Ramadan gift hamper premium_",
+        ].join("\n"), { parse_mode: "Markdown" });
+
+      // ── /caption ──────────────────────────────────────────────────────────
+      } else if (text.startsWith("/caption")) {
+        const product = text.replace(/^\/caption\s*/i, "").trim() || "premium gift hamper";
+        await bot!.sendMessage(chatId, `📸 NOVA is writing Instagram captions for *"${product}"*...`, { parse_mode: "Markdown" });
+        try {
+          const task = await createTaskFn(
+            `Instagram captions: ${product.slice(0, 40)}`,
+            `HAMPERS_SOCIAL: Create 4 Instagram caption variations for: "${product}". Include emotional, urgency, storytelling, and educational styles. Generate hashtag sets. Focus on premium hampers gifting brand.`,
+            "high"
+          );
+          await bot!.sendMessage(chatId, [
+            `✅ *Task Created: \`${task.id.slice(0, 8)}\`*`,
+            `NOVA is crafting your Instagram captions. You'll get a ZIP with:`,
+            `• 4 caption variations`,
+            `• Hashtag strategy sets`,
+            `• 7-day content calendar`,
+            ``,
+            `Use */files \`${task.id.slice(0, 8)}\`* to download when done.`,
+          ].join("\n"), { parse_mode: "Markdown" });
+        } catch (err: any) {
+          await bot!.sendMessage(chatId, `❌ Failed: ${err.message}`);
+        }
+
+      // ── /tiktok ───────────────────────────────────────────────────────────
+      } else if (text.startsWith("/tiktok")) {
+        const product = text.replace(/^\/tiktok\s*/i, "").trim() || "gift hamper unboxing";
+        await bot!.sendMessage(chatId, `🎬 NOVA is writing TikTok hooks for *"${product}"*...`, { parse_mode: "Markdown" });
+        try {
+          const task = await createTaskFn(
+            `TikTok hooks: ${product.slice(0, 40)}`,
+            `HAMPERS_SOCIAL: Create 3 viral TikTok hook scripts and full video concepts for: "${product}". Include different trend formats (POV, unboxing, storytelling). Hampers gifting brand.`,
+            "high"
+          );
+          await bot!.sendMessage(chatId, [
+            `✅ *Task Created: \`${task.id.slice(0, 8)}\`*`,
+            `NOVA is scripting your TikTok videos. Includes:`,
+            `• 3 hook variations (15s, 30s, 60s)`,
+            `• Full video concepts with trends`,
+            ``,
+            `Use */files \`${task.id.slice(0, 8)}\`* to download.`,
+          ].join("\n"), { parse_mode: "Markdown" });
+        } catch (err: any) {
+          await bot!.sendMessage(chatId, `❌ Failed: ${err.message}`);
+        }
+
+      // ── /hashtags ─────────────────────────────────────────────────────────
+      } else if (text.startsWith("/hashtags")) {
+        const topic = text.replace(/^\/hashtags\s*/i, "").trim() || "hampers gifting Indonesia";
+        await bot!.sendMessage(chatId, `#️⃣ NOVA is building hashtag strategy for *"${topic}"*...`, { parse_mode: "Markdown" });
+        try {
+          const task = await createTaskFn(
+            `Hashtag strategy: ${topic.slice(0, 40)}`,
+            `HAMPERS_SOCIAL: Build a complete hashtag strategy for: "${topic}". Include 5 hashtag sets: primary, niche, trending, local, engagement. Ready-to-copy sets for Instagram posts. Hampers gifting brand Indonesia.`,
+            "medium"
+          );
+          await bot!.sendMessage(chatId, [
+            `✅ *Task Created: \`${task.id.slice(0, 8)}\`*`,
+            `NOVA is researching trending hashtags. Includes:`,
+            `• 5 categorized hashtag sets`,
+            `• Ready-to-copy combo sets`,
+            `• Best posting times`,
+            ``,
+            `Use */files \`${task.id.slice(0, 8)}\`* to download.`,
+          ].join("\n"), { parse_mode: "Markdown" });
+        } catch (err: any) {
+          await bot!.sendMessage(chatId, `❌ Failed: ${err.message}`);
+        }
+
+      // ── /article ──────────────────────────────────────────────────────────
+      } else if (text.startsWith("/article")) {
+        const topic = text.replace(/^\/article\s*/i, "").trim() || "best gift hampers in Indonesia";
+        await bot!.sendMessage(chatId, `✍️ ECHO is writing an SEO article on *"${topic}"*...`, { parse_mode: "Markdown" });
+        try {
+          const task = await createTaskFn(
+            `SEO article: ${topic.slice(0, 40)}`,
+            `HAMPERS_CONTENT: Write a full SEO-optimized article about: "${topic}". Include meta tags, schema markup, FAQs, internal link suggestions. Targeting Indonesia e-commerce market for premium hampers gifting.`,
+            "high"
+          );
+          await bot!.sendMessage(chatId, [
+            `✅ *Task Created: \`${task.id.slice(0, 8)}\`*`,
+            `ECHO is writing your SEO article. Includes:`,
+            `• ~1200-word SEO article (Markdown)`,
+            `• Meta title + description`,
+            `• Schema.org markup`,
+            `• FAQ section`,
+            ``,
+            `Use */files \`${task.id.slice(0, 8)}\`* to download.`,
+          ].join("\n"), { parse_mode: "Markdown" });
+        } catch (err: any) {
+          await bot!.sendMessage(chatId, `❌ Failed: ${err.message}`);
+        }
+
+      // ── /competitor ───────────────────────────────────────────────────────
+      } else if (text.startsWith("/competitor")) {
+        const niche = text.replace(/^\/competitor\s*/i, "").trim() || "hampers gift baskets Indonesia";
+        await bot!.sendMessage(chatId, `🔬 SAGE is analyzing competitors for *"${niche}"*...`, { parse_mode: "Markdown" });
+        try {
+          const task = await createTaskFn(
+            `Competitor analysis: ${niche.slice(0, 40)}`,
+            `HAMPERS_MARKETING: Research and analyze competitors in: "${niche}". Identify key players, their pricing, strengths, weaknesses, and market gaps. Indonesia hampers/gifting market focus. Provide actionable insights.`,
+            "high"
+          );
+          await bot!.sendMessage(chatId, [
+            `✅ *Task Created: \`${task.id.slice(0, 8)}\`*`,
+            `SAGE is researching your competitors. Includes:`,
+            `• 5+ competitor profiles`,
+            `• Pricing benchmarks`,
+            `• Market opportunities`,
+            `• Actionable insights`,
+            ``,
+            `Use */files \`${task.id.slice(0, 8)}\`* to download.`,
+          ].join("\n"), { parse_mode: "Markdown" });
+        } catch (err: any) {
+          await bot!.sendMessage(chatId, `❌ Failed: ${err.message}`);
+        }
+
+      // ── /trends ───────────────────────────────────────────────────────────
+      } else if (text.startsWith("/trends")) {
+        const topic = text.replace(/^\/trends\s*/i, "").trim() || "gift hampers market Indonesia 2024";
+        await bot!.sendMessage(chatId, `📈 SAGE is researching trends for *"${topic}"*...`, { parse_mode: "Markdown" });
+        try {
+          const task = await createTaskFn(
+            `Market trends: ${topic.slice(0, 40)}`,
+            `HAMPERS_MARKETING: Research current trends for: "${topic}". Market sizing, trending products, customer segments, seasonal patterns. Indonesia gifting/hampers market. Actionable insights for a premium hampers brand.`,
+            "medium"
+          );
+          await bot!.sendMessage(chatId, [
+            `✅ *Task Created: \`${task.id.slice(0, 8)}\`*`,
+            `SAGE is analyzing market trends. Includes:`,
+            `• Market sizing & growth`,
+            `• Trending products & price points`,
+            `• Target customer segments`,
+            `• Strategic insights`,
+            ``,
+            `Use */files \`${task.id.slice(0, 8)}\`* to download.`,
+          ].join("\n"), { parse_mode: "Markdown" });
+        } catch (err: any) {
+          await bot!.sendMessage(chatId, `❌ Failed: ${err.message}`);
+        }
+
+      // ── /brand ────────────────────────────────────────────────────────────
+      } else if (text.startsWith("/brand")) {
+        const concept = text.replace(/^\/brand\s*/i, "").trim() || "premium hampers gift brand";
+        await bot!.sendMessage(chatId, `🎨 PIXEL is designing brand guidelines for *"${concept}"*...`, { parse_mode: "Markdown" });
+        try {
+          const task = await createTaskFn(
+            `Brand design: ${concept.slice(0, 40)}`,
+            `HAMPERS_DESIGN: Create a full brand design system for: "${concept}". Color palette, typography, visual style, AI image prompts, packaging ideas, design principles. Premium hampers gifting brand.`,
+            "high"
+          );
+          await bot!.sendMessage(chatId, [
+            `✅ *Task Created: \`${task.id.slice(0, 8)}\`*`,
+            `PIXEL is crafting your brand system. Includes:`,
+            `• Color palette (HTML preview)`,
+            `• Typography system`,
+            `• 4 AI image prompts`,
+            `• Packaging concepts`,
+            ``,
+            `Use */files \`${task.id.slice(0, 8)}\`* to download.`,
+          ].join("\n"), { parse_mode: "Markdown" });
+        } catch (err: any) {
+          await bot!.sendMessage(chatId, `❌ Failed: ${err.message}`);
+        }
+
+      // ── /files ────────────────────────────────────────────────────────────
+      } else if (text.startsWith("/files")) {
+        const taskIdArg = text.replace(/^\/files\s*/i, "").trim();
+        try {
+          let targetTask: any = null;
+          if (taskIdArg) {
+            const tasks = await db.select().from(tasksTable)
+              .orderBy(desc(tasksTable.createdAt)).limit(30);
+            targetTask = tasks.find(t => t.id.startsWith(taskIdArg) || t.id === taskIdArg);
+          }
+          if (!targetTask) {
+            const tasks = await db.select().from(tasksTable)
+              .orderBy(desc(tasksTable.completedAt)).limit(1);
+            targetTask = tasks[0];
+          }
+          if (!targetTask) {
+            await bot!.sendMessage(chatId, "❌ No completed tasks found. Use /tasks to see recent tasks.");
+            return;
+          }
+          if (targetTask.status !== "completed") {
+            await bot!.sendMessage(chatId, [
+              `⏳ Task *${targetTask.title.slice(0, 40)}* is still ${targetTask.status} (${Math.round(targetTask.progress || 0)}%).`,
+              `Try again when it's completed.`,
+            ].join("\n"), { parse_mode: "Markdown" });
+            return;
+          }
+          await bot!.sendMessage(chatId, `📦 Packaging files for *${targetTask.title.slice(0, 40)}*...`, { parse_mode: "Markdown" });
+          await sendWorkspaceFiles(chatId, targetTask.id, targetTask.title);
+        } catch (err: any) {
+          await bot!.sendMessage(chatId, `❌ Error: ${err.message}`);
+        }
+
       } else if (text.startsWith("/")) {
-        await bot!.sendMessage(chatId, "❓ Unknown command. Use /help for the list.");
+        await bot!.sendMessage(chatId, "❓ Unknown command. Use /help for the list of commands, or /hampers for the business suite.");
       }
     });
 

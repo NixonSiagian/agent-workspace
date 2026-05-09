@@ -13,6 +13,10 @@ import {
   executeSEO,
   executePublisher,
   executeBrowserTask,
+  executeSocialMedia,
+  executeDesigner,
+  executeHampersContent,
+  executeMarketResearch,
 } from "./executor.js";
 import { requestApproval } from "./approvalSystem.js";
 import type { Server as SocketServer } from "socket.io";
@@ -55,14 +59,16 @@ export function setSocketServer(socketServer: SocketServer) {
 }
 
 const AGENT_CONFIGS = [
-  { name: "ARIA",  role: "Manager",    personality: "Strategic, decisive, calm under pressure",           color: "#00bcd4", roomId: "command" },
-  { name: "BOLT",  role: "Developer",  personality: "Fast coder, loves optimization, caffeine-fueled",    color: "#4caf50", roomId: "developer" },
-  { name: "SAGE",  role: "Researcher", personality: "Methodical, curious, detail-oriented",               color: "#e91e8c", roomId: "research" },
-  { name: "GLITCH",role: "Debugger",   personality: "Paranoid perfectionist who finds every bug",         color: "#ff5722", roomId: "debug" },
-  { name: "NEXUS", role: "Deployer",   personality: "Risk-aware, systematic, safety-first",               color: "#ffc107", roomId: "deploy" },
-  { name: "VAULT", role: "Browser",    personality: "Web automation expert, browser navigation specialist", color: "#9c27b0", roomId: "developer" },
-  { name: "PRISM", role: "Publisher",  personality: "Creative communicator, loves shipping to the world", color: "#e53935", roomId: "deploy" },
-  { name: "ECHO",  role: "SEO",        personality: "Data-driven, keyword obsessed, growth-focused",      color: "#26a69a", roomId: "monitoring" },
+  { name: "ARIA",  role: "Manager",      personality: "Strategic, decisive, calm under pressure",             color: "#00bcd4", roomId: "command" },
+  { name: "BOLT",  role: "Developer",    personality: "Fast coder, loves optimization, caffeine-fueled",      color: "#4caf50", roomId: "developer" },
+  { name: "SAGE",  role: "Researcher",   personality: "Methodical, curious, detail-oriented",                 color: "#e91e8c", roomId: "research" },
+  { name: "GLITCH",role: "Debugger",     personality: "Paranoid perfectionist who finds every bug",           color: "#ff5722", roomId: "debug" },
+  { name: "NEXUS", role: "Deployer",     personality: "Risk-aware, systematic, safety-first",                 color: "#ffc107", roomId: "deploy" },
+  { name: "VAULT", role: "Browser",      personality: "Web automation expert, browser navigation specialist", color: "#9c27b0", roomId: "developer" },
+  { name: "PRISM", role: "Publisher",    personality: "Creative communicator, loves shipping to the world",   color: "#e53935", roomId: "deploy" },
+  { name: "ECHO",  role: "SEO",          personality: "Data-driven, keyword obsessed, growth-focused",        color: "#26a69a", roomId: "monitoring" },
+  { name: "NOVA",  role: "Social Media", personality: "Trend-obsessed, creative storyteller, viral content expert", color: "#f06292", roomId: "meeting" },
+  { name: "PIXEL", role: "Designer",     personality: "Visual perfectionist, brand guardian, aesthetic curator", color: "#ab47bc", roomId: "memory" },
 ];
 
 async function emitEvent(
@@ -313,7 +319,7 @@ export async function assignTaskToAgents(taskId: string, title: string, descript
         },
         {
           role: "user",
-          content: `Project: "${title}"\nDetails: "${description}"\n\nBreak into 4-6 subtasks using the best roles. JSON format:\n{"subtasks":[{"title":"...","agentRole":"Researcher|Developer|Debugger|Deployer|SEO|Publisher|Browser"}]}\n\nGuidelines:\n- Researcher: web research, requirements gathering, data analysis\n- Developer: writing code, building features, UI development\n- Debugger: testing, fixing bugs, reviewing code\n- Deployer: running builds, packaging, git, infrastructure\n- SEO: meta tags, sitemap, content optimization (use for web projects)\n- Publisher: creating publish pages, final packaging, release notes\n- Browser: autonomous web browsing, price comparison, flight/hotel search, ecommerce automation, form filling, web scraping (use when task involves searching or gathering data from real websites)\n\nIMPORTANT: If the description starts with BROWSER_AUTOMATION, make the FIRST subtask use Browser role and have at least 2 Browser subtasks.`,
+          content: `Project: "${title}"\nDetails: "${description}"\n\nBreak into 4-6 subtasks using the best roles. JSON format:\n{"subtasks":[{"title":"...","agentRole":"Researcher|Developer|Debugger|Deployer|SEO|Publisher|Browser"}]}\n\nGuidelines:\n- Researcher: web research, requirements gathering, data analysis\n- Developer: writing code, building features, UI development\n- Debugger: testing, fixing bugs, reviewing code\n- Deployer: running builds, packaging, git, infrastructure\n- SEO: meta tags, sitemap, content optimization (use for web projects)\n- Publisher: creating publish pages, final packaging, release notes\n- Browser: autonomous web browsing, price comparison, flight/hotel search, ecommerce automation, form filling, web scraping (use when task involves searching or gathering data from real websites)\n- Social Media: Instagram captions, TikTok hooks, hashtag sets, content calendars (use for any social/marketing content task)\n- Designer: brand palette, visual guidelines, AI image prompts, packaging design (use for branding/design tasks)\n- Content: SEO articles, blog posts, product descriptions, meta tags (use for content writing tasks)\n- Marketing: competitor analysis, trend research, market sizing, target segment analysis (use for market research tasks)\n\nIMPORTANT: If the description starts with BROWSER_AUTOMATION, make the FIRST subtask use Browser role and have at least 2 Browser subtasks.\nIMPORTANT: For hampers/gifting business tasks involving content, social media, or marketing, always include Social Media, Designer, or Content roles as appropriate.`,
         },
       ],
     });
@@ -417,7 +423,11 @@ async function executeSubtasks(
       sub.agentRole === "Researcher" ? "researching" :
       sub.agentRole === "Publisher" ? "publishing" :
       sub.agentRole === "SEO" ? "seo" :
-      sub.agentRole === "Browser" ? "browsing" : "planning";
+      sub.agentRole === "Browser" ? "browsing" :
+      sub.agentRole === "Social Media" ? "discussing" :
+      sub.agentRole === "Designer" ? "planning" :
+      sub.agentRole === "Content" ? "coding" :
+      sub.agentRole === "Marketing" ? "researching" : "planning";
 
     agent.state = workState;
     agent.currentTaskId = taskId;
@@ -464,6 +474,18 @@ async function executeSubtasks(
           ({ result, files } = await executeBrowserTask(agent.name, title, sub.title, workspace, onLog, approvalFn));
           break;
         }
+        case "Social Media":
+          ({ result, files } = await executeSocialMedia(agent.name, title, sub.title, workspace, onLog));
+          break;
+        case "Designer":
+          ({ result, files } = await executeDesigner(agent.name, title, sub.title, workspace, onLog));
+          break;
+        case "Content":
+          ({ result, files } = await executeHampersContent(agent.name, title, sub.title, workspace, onLog));
+          break;
+        case "Marketing":
+          ({ result, files } = await executeMarketResearch(agent.name, title, sub.title, workspace, onLog));
+          break;
         default:
           // Generic planning step
           result = `${agent.name} completed planning for: ${sub.title}`;

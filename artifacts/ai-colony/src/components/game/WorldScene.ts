@@ -62,6 +62,8 @@ const AGENT_VISUALS: Record<string, {
   VAULT: { skin: 0xe0b896, hair: 0x9e9e9e, hairStyle: 'short',  shirt: 0x4a148c, pants: 0x311b92, accessory: 'none' },
   PRISM: { skin: 0x8d5524, hair: 0x1a1a1a, hairStyle: 'buzz',   shirt: 0xb71c1c, pants: 0x1a1a2e, accessory: 'earpiece' },
   ECHO:  { skin: 0xf5c5a3, hair: 0x1a237e, hairStyle: 'bun',    shirt: 0x00695c, pants: 0x004d40, accessory: 'glasses' },
+  NOVA:  { skin: 0xf5c5a3, hair: 0xf48fb1, hairStyle: 'long',   shirt: 0xad1457, pants: 0x880e4f, accessory: 'none' },
+  PIXEL: { skin: 0xd4956a, hair: 0x4a148c, hairStyle: 'bun',    shirt: 0x7b1fa2, pants: 0x4a148c, accessory: 'glasses' },
 };
 
 const STATE_PHRASES: Record<string, string[]> = {
